@@ -76,7 +76,9 @@ JS_CYR = r"""h => {const d=document.createElement('div');d.innerHTML=h;const s=s
 # verzije ove stranice (i pamte izbor kao na glavnom sajtu)
 TABS = [("pregled", "Pregled", "Overview"), ("mapa", "Mapa", "Map"), ("liste", "Liste", "Lists"), ("okruzi", "Okruzi", "Districts"),
         ("opstine", "Opštine", "Municipalities"), ("mesta", "Biračka mesta", "Polling stations"), ("statistika", "Statistika", "Statistics")]
-MENU_CSS = """nav a{border-bottom:3px solid transparent;padding:14px 12px 11px;white-space:nowrap;color:var(--muted);font-weight:600;text-decoration:none}
+MENU_CSS = """.izb-in a{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 12px;font-size:.88rem;font-weight:600;white-space:nowrap;text-decoration:none}
+.izb-in a:hover{background:var(--hover)} .izb-in a[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav a{border-bottom:3px solid transparent;padding:14px 12px 11px;white-space:nowrap;color:var(--muted);font-weight:600;text-decoration:none}
 nav a[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)} nav a:hover{color:var(--ink)} .brand{text-decoration:none;color:inherit}
 .stp h1{font-size:1.4rem;line-height:1.25} .stp h2{font-size:1.05rem} /* kao na glavnom sajtu: naslov kao h2 kartice, delovi kao h3 */
 @media (max-width:720px){nav a{padding:10px 12px 9px} table.cards td[data-l="Leading list"]{grid-column:1/-1}}"""
@@ -101,7 +103,12 @@ def header(s):
     lang = "".join(f'<a aria-pressed="true" href="#">{lab}</a>' if k == s else f'<a href="{m[k]}" {SAVE % k}>{lab}</a>'
                    for k, lab in (("cyr", "Ћир"), ("lat", "Lat"), ("en", "EN")))
     # ako je izbor već sačuvan, linkovi na glavni sajt bez ?jezik= (ostaje izbor posetioca)
-    return (f'<header class="top"><div class="top-in"><a class="brand" data-jl href="/?jezik={s}">{tr(s, "Izbori 2026", "Elections 2026")}</a>'
+    # izbor izbora kao na glavnom sajtu; stranica opštine prikazuje rezultate parlamentarnih izbora
+    izb = (f'<div class="izb"><div class="izb-in" id="izb" role="group" aria-label="{tr(s, "Izbori", "Elections")}">'
+           f'<a data-jl href="/?jezik={s}#predsednicki">{tr(s, "Predsednički 27. 12.", "Presidential 27 Dec")}</a>'
+           f'<a data-jl href="/?jezik={s}#pregled" aria-pressed="true">{tr(s, "Parlamentarni 25. 10.", "Parliamentary 25 Oct")}</a></div></div>')
+    return (f'<div class="zal" id="zal">{tr(s, "Dani žalosti u Srbiji · U znak saučešća", "Days of mourning in Serbia · With our condolences")}</div>'
+            f'<header class="top">{izb}<div class="top-in"><a class="brand" data-jl href="/?jezik={s}">{tr(s, "Izbori 2026", "Elections 2026")}</a>'
             f'<nav id="tabs" aria-label="{tr(s, "Pregledi", "Views")}">{nav}</nav><div class="seg keep" id="lang" role="group" aria-label="{tr(s, "Jezik i pismo", "Language")}">{lang}</div></div></header>'
             '<script>try{if(localStorage.getItem("izbori2026.jezik"))document.querySelectorAll("a[data-jl]").forEach(a=>a.href=a.getAttribute("href").replace(/\\?jezik=(lat|cyr|en)/,""))}catch(e){}'
             # kao na glavnom sajtu: izabrana kartica u vidnom polju, bledi prelaz dok ima još kartica sa strane

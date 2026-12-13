@@ -31,8 +31,9 @@ from pathlib import Path
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE / "rik_fajlovi"
-OUT = HERE / "rik_ocr"
+# OCR_SRC / OCR_OUT: drugi ulaz i izlaz (npr. pred_fajlovi -> pred_ocr za predsedničke izbore)
+SRC = HERE / os.environ.get("OCR_SRC", "rik_fajlovi")
+OUT = HERE / os.environ.get("OCR_OUT", "rik_ocr")
 TESS = Path(shutil.which("tesseract") or r"C:\Program Files\Tesseract-OCR\tesseract.exe")
 # tessdata_fast je ~4x brži od tessdata_best, uz nešto slabiju tačnost (OCR_MODEL=tessdata za best)
 TD = "--tessdata-dir " + (HERE / os.environ.get("OCR_MODEL", "tessdata_fast")).as_posix()

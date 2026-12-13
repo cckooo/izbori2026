@@ -42,6 +42,19 @@ def run(p, width, height, mobile):
         pg.click(f'#lang button[data-s="{lang}"]')
         pg.wait_for_timeout(300)
         over = {}
+        # početna je predsednička strana (meni kartica je tada skriven): proveri je, pa pređi na parlamentarne
+        pg.click('#izb button[data-izb="pred"]')
+        pg.wait_for_timeout(350)
+        info.setdefault("pred_redova", pg.evaluate("document.querySelectorAll('#prTbl tbody tr').length"))
+        over["predsednicki"] = pg.evaluate(f"document.documentElement.scrollWidth - {width}")
+        if pg.evaluate("getComputedStyle(document.querySelector('#tabs')).display") != "none":
+            info.setdefault("greska", []).append("meni parlamentarnih kartica vidljiv na predsedničkoj strani")
+        if lang == "cyr":
+            left = latin_leftovers(pg)
+            if left:
+                info.setdefault("latinica_u_cyr", {})["predsednicki"] = left[:15]
+        pg.click('#izb button[data-izb="parl"]')
+        pg.wait_for_timeout(350)
         for t in TABS:
             pg.click(f'nav button[data-tab="{t}"]')
             pg.wait_for_timeout(350)
@@ -124,7 +137,7 @@ with sync_playwright() as p:
             print("   ", e)
         over = [k for k, v in info.items() if k.startswith("overflow") and v > 0]
         if errs or (w == 390 and over) or info["lang_default"] != "sr-Cyrl" or info.get("latinica_u_cyr") \
-                or not info["naselja_redova"] or info["zapamcen_jezik"] != "en":
+                or not info["naselja_redova"] or info["zapamcen_jezik"] != "en" or not info.get("pred_redova") or info.get("greska"):
             ok = False
     print("OK" if ok else "GREŠKE")
     sys.exit(0 if ok else 1)

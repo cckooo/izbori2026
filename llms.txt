@@ -18,6 +18,7 @@ Važno za tačno prenošenje podataka:
 - [Početna: ukupni rezultati, procena mandata, pretraga „Gde ja glasam?“](https://izbori26.rs/): rezultati za celu Srbiju i po regionima
 - [Rezultati po opštinama](https://izbori26.rs/opstina/): spisak svih 191 opština sa linkovima
 - [Primer stranice opštine (Čačak)](https://izbori26.rs/opstina/grad-cacak/): rezultati svih listi, poređenje sa izborima 2023, mapa sela, rezultati po naseljima uz broj stanovnika (popis 2022); adresa je /opstina/<naziv-latinicom>/ (ćirilica), latinica /opstina/<naziv-latinicom>/lat/, engleski /opstina/<naziv-latinicom>/en/
+- [Predsednički izbori 27. 12. 2026.](https://izbori26.rs/#predsednicki): broj biračkih mesta po opštinama prema odlukama opštinskih izbornih komisija, razlika u odnosu na 25. 10., linkovi na odluke; rezultati će biti dodati kad ih RIK objavi
 - [Ponovljeno glasanje](https://izbori26.rs/#statistika-ponovljeno): 53 biračka mesta, prvo glasanje (25. 10.) i ponovljeno (1. 11.) uz izbore 2023, uticaj na procenu mandata
 - [O sajtu i metodologija](https://izbori26.rs/#metodologija): izvor podataka, način računanja, ograničenja
 
