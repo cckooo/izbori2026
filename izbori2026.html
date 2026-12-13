@@ -27,9 +27,11 @@
 <!-- font ne blokira prikaz (media=print -> all), a display=swap: bez ponovnog raspoređivanja kad font stigne kasno -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Source+Sans+3:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Source+Sans+3:wght@400;600;700&display=swap"></noscript>
+<script>if(Date.now()<Date.UTC(2026,11,15,23))document.documentElement.classList.add("zalost")</script>
 <style>
-/* ŽALOST: crno-beli prikaz dok traje dan žalosti. Posle žalosti obriši ovu liniju. */
-html{filter:grayscale(1)}
+/* ŽALOST: do ponoći 15. 12. 2026. (skripta u <head> dodaje klasu zalost; posle toga se sama gasi, a ovo se može obrisati) */
+html.zalost{filter:grayscale(1)}
+.zal{display:none}html.zalost .zal{display:block}
 .zal{background:#000;color:#fff;text-align:center;font-size:.86rem;padding:.4rem .75rem;letter-spacing:.01em}
 :root{
   --bg:#f2f4f8;--surface:#ffffff;--ink:#101826;--muted:#566175;--line:#d8dde6;--hover:#e8ecf4;--accent:#16294d;--focus:#2563eb;--bar-bg:#e3e7ee;

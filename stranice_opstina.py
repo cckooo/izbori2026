@@ -228,7 +228,7 @@ def page(op, s, css, fonts, snap, map_svg, legend, okr_links):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#16294d"><link rel="icon" type="image/png" href="/ikona.png"><link rel="apple-touch-icon" href="/ikona.png">
 {fonts}
-<style>{css}
+<script>if(Date.now()<Date.UTC(2026,11,15,23))document.documentElement.classList.add("zalost")</script><style>{css}
 .stp{{max-width:1120px;margin:0 auto;padding:0 14px 30px}} .stp .cta{{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}}
 .stp .mapsvg{{max-width:560px}} .stp .mapwrap{{justify-content:center}}
 details.more summary{{display:inline-block;margin:10px 0;cursor:pointer;list-style:none}} details.more summary::-webkit-details-marker{{display:none}}
@@ -263,7 +263,7 @@ def index_page(groups, s, css, fonts):
     headp = f"""<!doctype html><html lang="{html_lang(s)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 {head_js(s)}<title>{title}</title><meta name="description" content="{desc}">
 <link rel="canonical" href="{BASE}/opstina/{sfx}">{alt_links("/opstina/")}<meta property="og:image" content="{BASE}/og.png"><link rel="icon" type="image/png" href="/ikona.png">
-{fonts}<style>{css}
+{fonts}<script>if(Date.now()<Date.UTC(2026,11,15,23))document.documentElement.classList.add("zalost")</script><style>{css}
 .stp{{max-width:1120px;margin:0 auto;padding:0 14px 30px}} .stp p a{{white-space:nowrap}}
 {MENU_CSS}</style></head>
 """
