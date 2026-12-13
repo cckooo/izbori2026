@@ -42,7 +42,7 @@ html.zalost{filter:grayscale(1)}
   :root:not([data-theme="light"]){--bg:#0d121a;--surface:#141a24;--ink:#e8ecf3;--muted:#9aa5b8;--line:#263041;--hover:#1c2433;--accent:#9db7ee;--focus:#6ea0ff;--bar-bg:#222c3c;color-scheme:dark}
 }
 :root[data-theme="dark"]{--bg:#0d121a;--surface:#141a24;--ink:#e8ecf3;--muted:#9aa5b8;--line:#263041;--hover:#1c2433;--accent:#9db7ee;--focus:#6ea0ff;--bar-bg:#222c3c;color-scheme:dark}
-html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 64px);-webkit-text-size-adjust:100%}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 100px);-webkit-text-size-adjust:100%}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
@@ -71,11 +71,15 @@ nav button:hover{color:var(--ink)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
 /* izbor pisma i jezika: diskretan, kao kartice menija (izabrano podebljano i podvučeno); isto i na stranicama opština */
 #lang{border:0;border-radius:0;overflow:visible;gap:2px;margin-left:auto}
-/* izbor izbora (predsednički / parlamentarni): tanak red iznad glavnog menija */
-.izb-in{max-width:1120px;margin:0 auto;display:flex;gap:6px;padding:7px 14px 0;overflow-x:auto;scrollbar-width:none}
-.izb-in button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;white-space:nowrap}
-.izb-in button:hover{background:var(--hover)}
-.izb-in button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+/* izbor izbora (predsednički / parlamentarni): kartice prvog nivoa; ispod njih, u svetlijoj traci, kartice parlamentarnih izbora */
+.izb2{display:flex;gap:2px;flex:1;min-width:0}
+.izb2 button,.izb2 a{background:none;border:0;border-bottom:3px solid transparent;padding:15px 14px 12px;cursor:pointer;white-space:nowrap;color:var(--muted);font:inherit;font-weight:700;font-size:1.02rem;text-decoration:none}
+.izb2 [aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.izb2 button:hover,.izb2 a:hover{color:var(--ink)}
+.sub{background:var(--bg);border-top:1px solid var(--line)}
+.sub:has(nav[hidden]){display:none}
+.sub-in{max-width:1120px;margin:0 auto;padding:0 14px}
+.sub nav button{padding:9px 12px 7px;font-size:.92rem}
 #lang button,#lang a{background:none;border:0;border-bottom:2px solid transparent;padding:4px 6px 3px;color:var(--muted);font-weight:600;font-size:.92rem;cursor:pointer;text-decoration:none;line-height:1.3}
 #lang [aria-pressed="true"]{background:none;color:var(--ink);border-bottom-color:var(--accent)}
 #lang button:hover,#lang a:hover{color:var(--ink)}
@@ -249,10 +253,12 @@ td.nas details[open] summary{display:none}
  .top-in{flex-wrap:wrap;gap:0 10px;padding:8px 12px 0}
  .brand{display:block;order:1;flex:1}
  .seg{order:2}
- nav{order:3;flex:0 0 100%;margin:0 -12px;padding:0 6px}
- nav button{padding:10px 12px 9px}
- html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 128px)}
- .izb-in{padding:7px 12px 0}
+ .izb2{order:3;flex:0 0 100%;margin:0 -12px}
+ .izb2 button,.izb2 a{flex:1;text-align:center;padding:10px 6px 8px;font-size:.95rem}
+ .sub-in{padding:0 6px}
+ .sub nav{margin:0;padding:0}
+ nav button{padding:8px 11px 6px}
+ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 124px)}
  main{padding:16px 12px 50px}
  .lead{font-size:1.02rem}
  .ctl label{flex:1 1 100%}
@@ -304,12 +310,17 @@ td.nas details[open] summary{display:none}
 <body>
 <div class="zal" id="zal">Saučešće porodicama stradalih, brz oporavak povređenima</div>
 <header class="top">
-  <div class="izb"><div class="izb-in" id="izb" role="group" aria-label="Izbori">
-    <button data-izb="pred" aria-pressed="true">Predsednički 27. 12.</button><button data-izb="parl" aria-pressed="false">Parlamentarni 25. 10.</button>
-  </div></div>
   <div class="top-in">
     <a class="brand" href="./">Izbori 2026</a>
-    <nav id="tabs" role="tablist" aria-label="Pregledi" hidden>
+    <div class="izb2" id="izb" role="group" aria-label="Izbori">
+      <button data-izb="pred" aria-pressed="false">Predsednički 27. 12.</button><button data-izb="parl" aria-pressed="true">Parlamentarni 25. 10.</button>
+    </div>
+    <div class="seg keep" id="lang" role="group">
+      <button data-s="cyr">Ћир</button><button data-s="lat">Lat</button><button data-s="en">EN</button>
+    </div>
+  </div>
+  <div class="sub"><div class="sub-in">
+    <nav id="tabs" role="tablist" aria-label="Pregledi">
       <button role="tab" data-tab="pregled">Pregled</button>
       <button role="tab" data-tab="mapa">Mapa</button>
       <button role="tab" data-tab="liste">Liste</button>
@@ -318,15 +329,12 @@ td.nas details[open] summary{display:none}
       <button role="tab" data-tab="mesta">Biračka mesta</button>
       <button role="tab" data-tab="statistika">Statistika</button>
     </nav>
-    <div class="seg keep" id="lang" role="group">
-      <button data-s="cyr">Ћир</button><button data-s="lat">Lat</button><button data-s="en">EN</button>
-    </div>
-  </div>
+  </div></div>
 </header>
 
 <main>
-  <section id="predsednicki"></section>
-  <section id="pregled" hidden>
+  <section id="predsednicki" hidden></section>
+  <section id="pregled">
    <h1>Parlamentarni izbori 2026: rezultati po biračkim mestima</h1>
    <p class="lead">Rezultati parlamentarnih izbora u Srbiji održanih 25. oktobra 2026, za svako od 8.392 biračka mesta: broj glasova i udeo svih 18 izbornih lista, izlaznost, nevažeći listići, naselja i ulice koje glasaju na mestu i link ka zapisniku biračkog odbora.</p>
    <p>Rezultati se mogu pregledati po okruzima, opštinama i biračkim mestima, uz pretragu po nazivu mesta, naselja ili ulice. Podaci se preuzimaju sa sajta Republičke izborne komisije i osvežavaju se automatski dok traje unos.</p>
@@ -2237,7 +2245,7 @@ function show(tab,first){ // first: prvi prikaz posle učitavanja (gotov Pregled
   const oz=/^opstina\/([a-z0-9-]+)(?:\/(\w+))?$/.exec(tab); // #opstina/grad-cacak[/naselja]: izabrana opština
   if(oz){const i=OP.findIndex((_,j)=>opSlug(j)===oz[1]);tab="opstine";if(i>=0){state.okF="";state.opSearch=String(i);state.osub=oz[2]||"rezultati"}}
   if(st){state.stat=st[1]||"osnovno";tab="statistika"}
-  if(!VIEWS[tab])tab="predsednicki"; // početna strana: predsednički izbori
+  if(!VIEWS[tab])tab="pregled"; // početna strana: parlamentarni izbori (predsednički za sada nisu početna)
   cur=tab;
   const iz=tab==="predsednicki"?"pred":"parl";
   if(iz==="parl")lastParl=tab;
@@ -2295,7 +2303,7 @@ $(".brand").onclick=e=>{e.preventDefault();history.replaceState(null,"",location
 $$("#lang button").forEach(b=>b.onclick=()=>setScript(b.dataset.s));
 window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
 chrome();
-show(location.hash.slice(1)||"predsednicki",true);
+show(location.hash.slice(1)||"pregled",true);
 // brojanje poseta: GoatCounter (bez kolačića), samo na objavljenom sajtu (svoje posete isključiš sa #toggle-goatcounter); svaka kartica i deo (#…) je posebna stranica
 if(location.hostname==="izbori26.rs"){
   window.goatcounter={path:p=>p+location.hash};

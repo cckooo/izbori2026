@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Gotov HTML početne strane (Predsednički 27. 12.) i Pregleda parlamentarnih izbora u objavljenoj stranici: otvori
+Gotov HTML početne strane (Pregled parlamentarnih izbora) i predsedničke strane (27. 12.) u objavljenoj stranici: otvori
 _site/index.html u pregledaču (ćirilica, podrazumevano), uzme obe strane, izbor izbora, meni i podnožje i upiše ih u
 _site/index.html. Posetilac tako vidi rezultate odmah,
 pre nego što se izvrši kod; kod posle toga ponovo iscrta stranu (isti sadržaj, pa i drugo pismo ako je izabrano).
@@ -43,19 +43,19 @@ def main():
                 pg.wait_for_function(f"document.querySelectorAll('{sel}').length>0", timeout=60000)
 
             def grab():
-                # Pregled parlamentarnih, pa predsednička početna (poslednja: njeno stanje su izbor izbora, naslov i meni)
-                visit("pregled", "#resTbl tbody tr")
-                out = {"pregled": pg.evaluate("document.querySelector('#pregled').innerHTML")}
+                # predsednička strana, pa Pregled parlamentarnih (poslednji: početna strana; njeno stanje su izbor izbora, naslov i meni)
                 visit("predsednicki", "#prTbl tbody tr")
+                out = {"predsednicki": pg.evaluate("document.querySelector('#predsednicki').innerHTML")}
+                visit("pregled", "#resTbl tbody tr")
                 out.update(pg.evaluate("""() => ({
-                    predsednicki: document.querySelector('#predsednicki').innerHTML,
+                    pregled: document.querySelector('#pregled').innerHTML,
                     tabs: document.querySelector('#tabs').innerHTML,
                     izb: document.querySelector('#izb').innerHTML,
                     foot: document.querySelector('footer').innerHTML,
                     title: document.title})"""))
                 return out
-            pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/index.html#predsednicki")
-            pg.wait_for_function("document.querySelectorAll('#prTbl tbody tr').length>0", timeout=60000)
+            pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/index.html#pregled")
+            pg.wait_for_function("document.querySelectorAll('#resTbl tbody tr').length>0", timeout=60000)
             part = grab()
             if errs:
                 raise RuntimeError(errs[0])
