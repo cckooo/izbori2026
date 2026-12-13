@@ -107,7 +107,7 @@ def header(s):
     izb = (f'<div class="izb"><div class="izb-in" id="izb" role="group" aria-label="{tr(s, "Izbori", "Elections")}">'
            f'<a data-jl href="/?jezik={s}#predsednicki">{tr(s, "Predsednički 27. 12.", "Presidential 27 Dec")}</a>'
            f'<a data-jl href="/?jezik={s}#pregled" aria-pressed="true">{tr(s, "Parlamentarni 25. 10.", "Parliamentary 25 Oct")}</a></div></div>')
-    return (f'<div class="zal" id="zal">{tr(s, "Dani žalosti u Srbiji · U znak saučešća", "Days of mourning in Serbia · With our condolences")}</div>'
+    return (f'<div class="zal" id="zal">{tr(s, "Saučešće porodicama stradalih, brz oporavak povređenima", "Our condolences to the families of the victims, and a swift recovery to the injured")}</div>'
             f'<header class="top">{izb}<div class="top-in"><a class="brand" data-jl href="/?jezik={s}">{tr(s, "Izbori 2026", "Elections 2026")}</a>'
             f'<nav id="tabs" aria-label="{tr(s, "Pregledi", "Views")}">{nav}</nav><div class="seg keep" id="lang" role="group" aria-label="{tr(s, "Jezik i pismo", "Language")}">{lang}</div></div></header>'
             '<script>try{if(localStorage.getItem("izbori2026.jezik"))document.querySelectorAll("a[data-jl]").forEach(a=>a.href=a.getAttribute("href").replace(/\\?jezik=(lat|cyr|en)/,""))}catch(e){}'

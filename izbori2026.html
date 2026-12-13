@@ -300,7 +300,7 @@ td.nas details[open] summary{display:none}
 </style>
 </head>
 <body>
-<div class="zal" id="zal">Dani žalosti u Srbiji · U znak saučešća</div>
+<div class="zal" id="zal">Saučešće porodicama stradalih, brz oporavak povređenima</div>
 <header class="top">
   <div class="izb"><div class="izb-in" id="izb" role="group" aria-label="Izbori">
     <button data-izb="pred" aria-pressed="true">Predsednički 27. 12.</button><button data-izb="parl" aria-pressed="false">Parlamentarni 25. 10.</button>
@@ -2262,7 +2262,7 @@ function chrome(){
   $(".brand").title=U("Osveži podatke i vrati se na početak","Refresh data and go to the start");
   $("#tabs").setAttribute("aria-label",U("Pregledi","Views"));
   $("#izb").setAttribute("aria-label",U("Izbori","Elections"));
-  $("#zal").textContent=U("Dani žalosti u Srbiji · U znak saučešća","Days of mourning in Serbia · With our condolences"); // ŽALOST: obriši sa trakom
+  $("#zal").textContent=U("Saučešće porodicama stradalih, brz oporavak povređenima","Our condolences to the families of the victims, and a swift recovery to the injured"); // ŽALOST: obriši sa trakom
 
   $$("#izb button").forEach(b=>b.textContent=U(...IZBN[b.dataset.izb]));
   $$("#tabs button").forEach(b=>b.textContent=U(...TABN[b.dataset.tab]));
