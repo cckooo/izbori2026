@@ -5,8 +5,9 @@
 name: Osveži rezultate
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  # zakazano pokretanje isključeno 14. 12. 2026 (svi rezultati su zvanični i uneti); vrati ga pred rezultate predsedničkih izbora:
+  # schedule:
+  #   - cron: "*/15 * * * *"
   workflow_dispatch: {}
 
 permissions:
