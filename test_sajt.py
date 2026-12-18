@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 HTML = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).with_name("izbori2026.html")).resolve()
 SHOTS = Path(sys.argv[2]) if len(sys.argv) > 2 else None
-TABS = ["pregled", "mapa", "liste", "okruzi", "opstine", "mesta", "statistika"]
+TABS = ["pocetna", "pregled", "mapa", "liste", "okruzi", "opstine", "mesta", "statistika"]
 # latinične reči koje smeju da ostanu u ćiriličnom prikazu (nesrpska imena, oznake)
 LAT_OK = re.compile(r"^(PDF|CSV|Lat|EN|Vajdasági|Magyar|Szövetség|Pásztor|Bálint|Shqiptar|[A-Za-z]{1,2})$")
 FOREIGN = re.compile(r"[qwxyäáàâéèëíïóöőôúüűç]", re.I)
@@ -45,8 +45,18 @@ def run(p, width, height, mobile):
         # početna je predsednička strana (meni kartica je tada skriven): proveri je, pa pređi na parlamentarne
         pg.click('#izb button[data-izb="pred"]')
         pg.wait_for_timeout(350)
-        info.setdefault("pred_redova", pg.evaluate("document.querySelectorAll('#prTbl tbody tr').length"))
         over["predsednicki"] = pg.evaluate(f"document.documentElement.scrollWidth - {width}")
+        # podstranica „Biračka mesta“ (tabela) i provera latinice/skrola i tamo
+        pg.click('#ptabs button[data-tab="predsednicki-mesta"]')
+        pg.wait_for_timeout(350)
+        info.setdefault("pred_redova", pg.evaluate("document.querySelectorAll('#prTbl tbody tr').length"))
+        over["predsednicki_mesta"] = pg.evaluate(f"document.documentElement.scrollWidth - {width}")
+        if lang == "cyr":
+            left = latin_leftovers(pg)
+            if left:
+                info.setdefault("latinica_u_cyr", {})["predsednicki_mesta"] = left[:15]
+        pg.click('#ptabs button[data-tab="predsednicki"]')
+        pg.wait_for_timeout(350)
         if pg.evaluate("getComputedStyle(document.querySelector('#tabs')).display") != "none":
             info.setdefault("greska", []).append("meni parlamentarnih kartica vidljiv na predsedničkoj strani")
         if lang == "cyr":
@@ -56,9 +66,20 @@ def run(p, width, height, mobile):
         pg.click('#izb button[data-izb="parl"]')
         pg.wait_for_timeout(350)
         for t in TABS:
-            pg.click(f'nav button[data-tab="{t}"]')
+            if t in ("okruzi", "opstine", "mesta"):
+                pg.click('nav button[data-tab="teritorija"]')
+            if t == "pocetna":
+                pg.evaluate("go('pocetna')")  # početna nema dugme u meniju (otvara se klikom na naziv sajta)
+            else:
+                pg.click(f'nav button[data-tab="{t}"]')
             pg.wait_for_timeout(350)
             over[t] = pg.evaluate(f"document.documentElement.scrollWidth - {width}")  # ne innerWidth: na telefonu se prikaz proširi
+            if t == "pocetna":
+                if lang == "cyr":
+                    left = latin_leftovers(pg)
+                    if left: info.setdefault("latinica_u_cyr", {})[t] = left[:15]
+                pg.click('#izb button[data-izb="parl"]'); pg.wait_for_timeout(250)
+                continue
             if lang == "cyr":
                 left = latin_leftovers(pg)
                 if left:
@@ -88,6 +109,7 @@ def run(p, width, height, mobile):
     pg.click('#lang button[data-s="cyr"]')
     pg.wait_for_timeout(300)
     # Opštine: izaberi opštinu sa naseljima -> tabela po naseljima -> klik vodi na biračka mesta
+    pg.click('nav button[data-tab="teritorija"]')
     pg.click('nav button[data-tab="opstine"]')
     op = pg.evaluate("""() => { const k = Object.keys(NASELJA).find(k => k.startsWith("Ковачица")) || Object.keys(NASELJA)[0];
                                 return OP.findIndex(o => o.full === k) }""")

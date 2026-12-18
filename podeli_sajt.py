@@ -12,6 +12,7 @@ U BUILD (prikazuje se u podnožju) upisuje:
 
     python podeli_sajt.py [_site] [izbori2026.html] [--podaci]
 """
+import hashlib
 import json
 import re
 import subprocess
@@ -23,7 +24,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = Path(ARGS[0] if ARGS else "_site")
 SRC = Path(ARGS[1] if len(ARGS) > 1 else Path(__file__).with_name("izbori2026.html"))
-SITE_FILES = ["izbori2026.html", "podeli_sajt.py", "prerender.py", "stranice_opstina.py", "mapa_naselja.json", "mapa_inostranstvo.json", "goatcounter.js", "og.png", "ikona.png"]
+SITE_FILES = ["izbori2026.html", "podeli_sajt.py", "prerender.py", "stranice_opstina.py", "putanje.py", "mapa_naselja.json", "mapa_inostranstvo.json", "goatcounter.js", "og.png", "ikona.png"]
 BOT = "izbori-bot"
 try:
     TZ = ZoneInfo("Europe/Belgrade")
@@ -81,7 +82,7 @@ for r in data["rows"]:
         r[9] = 0
 line = "const DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + ";"  # `<` u podacima ne sme da zatvori <script>
 html = html[:m.start()] + line + html[m.end():]
-for const, fname in (("PRETHODNI", "prethodni.json"), ("MAPA", "mapa.json")):
+for const, fname in (("PRETHODNI", "prethodni.json"), ("MAPA", "mapa.json"), ("PRED2022BM", "pred2022_bm.json")):
     m = re.search(rf"^const {const}=(.*);(?=\r?$)", html, re.M)
     if m:
         (OUT / fname).write_text(m.group(1), encoding="utf-8")
@@ -94,7 +95,29 @@ for const in ("DATA", "NASELJA", "STANOVNICI"):
         blocks.append(f'<script type="application/json" id="j{const}">' + m.group(1).replace("<", "\\u003c") + "</script>")
         html = html[:m.start()] + f'const {const}=JSON.parse(document.getElementById("j{const}").textContent);' + html[m.end():]
 i = html.index("<script>\nconst DATA=")
-html = html[:i] + "\n".join(blocks) + "\n" + html[i:]
+# kod i podaci u posebne fajlove (app.<hash>.js, podaci.<hash>.js): ceo sajt je posle toga skup tankih stranica (jedna po adresi)
+# koje dele iste fajlove, pa se oni preuzimaju jednom i čuvaju u kešu; ime nosi otisak sadržaja, pa nove verzije ne ostaju u kešu
+end = html.rindex("</script>")  # kod su dva uzastopna <script> bloka (podaci i sama aplikacija) do kraja stranice
+blk = html[i + len("<script>\n"):end].split("</script>\n<script>\n")
+assert len(blk) == 2 and all("<script" not in b and "</script" not in b for b in blk), len(blk)
+konst, code = blk  # prvi blok: podaci (const DATA…), drugi: aplikacija ("use strict" mora ostati na početku svog fajla)
+podaci = {}
+for const in ("DATA", "NASELJA", "STANOVNICI"):
+    mm = re.search(rf'<script type="application/json" id="j{const}">(.*?)</script>', "\n".join(blocks), re.S)
+    if mm:
+        podaci[const] = mm.group(1)
+        konst = konst.replace(f'JSON.parse(document.getElementById("j{const}").textContent)', f"JSON.parse(__J.{const})")
+        assert f"__J.{const}" in konst, const
+pj = "var __J=" + json.dumps(podaci, ensure_ascii=False, separators=(",", ":")) + ";\n" + konst
+hp = hashlib.sha1(pj.encode()).hexdigest()[:8]
+ha = hashlib.sha1(code.encode()).hexdigest()[:8]
+for old_f in [*OUT.glob("app.*.js"), *OUT.glob("podaci.*.js")]:
+    old_f.unlink()
+(OUT / f"podaci.{hp}.js").write_text(pj, encoding="utf-8", newline="")
+(OUT / f"app.{ha}.js").write_text(code, encoding="utf-8", newline="")
+html = html[:i] + f'<script src="/podaci.{hp}.js"></script>\n<script src="/app.{ha}.js"></script>' + html[end + len("</script>"):]
+html = html.replace("</head>", f'<link rel="preload" href="/podaci.{hp}.js" as="script"><link rel="preload" href="/app.{ha}.js" as="script">\n</head>', 1)
+html = html.replace("<html lang=", "<html data-paths lang=", 1)  # objavljena verzija: prave adrese (/mapa/) umesto #
 for gv in [*SRC.parent.glob("google*.html"), SRC.with_name("llms.txt")]:  # potvrda za Search Console; opis sajta za AI alate
     if not gv.exists():
         continue

@@ -26,7 +26,9 @@ URL = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-{}.json"
 S = 50          # tačaka po stepenu geografske širine
 KX = 0.7        # sabijanje geografske dužine (≈ cos 45°)
 # oblasti za prikaz [lon0, lat0, lon1, lat1]
-VIEWS = {"evropa": (-11, 34, 42, 62.5), "balkan": (15.3, 41.6, 23.2, 46.1), "svet": (-128, -47, 180, 66)}
+VIEWS = {"evropa": (-11, 34, 42, 62.5), "balkan": (15.3, 41.6, 23.2, 46.1), "svet": (-170, -57, 190, 80)}
+BAL = (12, 38, 28, 48)  # prikaz „Region“: poseban, precizniji sloj (50m, mreža BM puta finija, tolerancija 0,002°)
+BM = 8
 EU = (-25, 30, 50, 72)  # ovde detaljnije granice (50m), ostalo 110m
 
 # bm: (država, grad, napomena iz odluke, širina, dužina)
@@ -82,6 +84,37 @@ def xy(lon, lat):
     return round(lon * S * KX), round(-lat * S)
 
 
+WS = 300  # prikaz „Svet“: projekcija Equal Earth, jedinica = 1/300 radijana (isto kao EE u izbori2026.html)
+
+
+def ee(lon, lat, s=WS):
+    A1, A2, A3, A4 = 1.340264, -0.081106, 0.000893, 0.003796
+    l, ph = math.radians(lon), math.radians(lat)
+    t = math.asin(math.sqrt(3) / 2 * math.sin(ph))
+    t2 = t * t
+    t6 = t2 * t2 * t2
+    x = s * 2 * math.sqrt(3) * l * math.cos(t) / (3 * (9 * A4 * t6 * t2 + 7 * A3 * t6 + 3 * A2 * t2 + A1))
+    y = -s * t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2))
+    return round(x), round(y)
+
+
+def path_world(rings):
+    out = []
+    for r in rings:
+        q = []
+        for lon, lat in r:
+            a = ee(lon, lat)
+            if not q or a != q[-1]:
+                q.append(a)
+        if len(q) < 4:
+            continue
+        sp = f"M{q[0][0]},{q[0][1]}"
+        for (x0, y0), (x1, y1) in zip(q, q[1:]):
+            sp += f"l{x1 - x0},{y1 - y0}"
+        out.append(sp + "z")
+    return "".join(out)
+
+
 def topo(name):
     f = CACHE / f"countries-{name}.json"
     if not f.exists():
@@ -130,10 +163,10 @@ def dp(pts, tol):
     return rec(0, h)[:-1] + rec(h, len(pts) - 1)
 
 
-def path(rings):
+def path(rings, mult=1):
     out = []
     for r in rings:
-        p = [xy(lon, lat) for lon, lat in r]
+        p = [(round(lon * S * KX * mult), round(-lat * S * mult)) for lon, lat in r]
         q = [p[0]]
         for a in p[1:]:
             if a != q[-1]:
@@ -167,8 +200,13 @@ def main():
         tol = 1.2 if eu else 8
         if name == "Antarctica":
             continue
-        # prstenovi preko 180. meridijana bi na mapi bili crta preko celog sveta
-        rings = [dp(r, tol / S) for p in src for r in p if area(r) > (0.004 if eu else 0.3)
+        # prstenovi preko 180. meridijana bi na mapi bili crta preko celog sveta; Rusija (Čukotka) i slični se ne odbacuju,
+        # nego im se istočni deo (−180…0) pomera za 360°, pa se izdužuju preko 180. (okvir mape ih odseca)
+        def unwrap(r):
+            if max(x for x, _ in r) - min(x for x, _ in r) >= 180:
+                r = [(x + 360 if x < 0 else x, y) for x, y in r]
+            return r
+        rings = [dp(r, tol / S) for p in src for r in map(unwrap, p) if area(r) > (0.004 if eu else 0.3)
                  and max(x for x, _ in r) - min(x for x, _ in r) < 180]
         (home if name in ("Serbia", "Kosovo") else land).append(path(rings))
     pts = {}
@@ -179,7 +217,30 @@ def main():
         x0, y0 = xy(lo0, la1)
         x1, y1 = xy(lo1, la0)
         vb[k] = [x0, y0, x1 - x0, y1 - y0]
-    m = {"vb": vb, "s": S, "land": "".join(land), "home": "".join(home)}
+    landB, homeB = [], []
+    for name, polys in det.items():
+        rings = [r for p in polys for r in p if area(r) > 0.0005]
+        if not in_box(rings, BAL):
+            continue
+        rs = [dp(r, 0.1 / S) for r in rings if in_box([r], BAL)]
+        (homeB if name in ("Serbia", "Kosovo") else landB).append(path(rs, BM))
+    # svet: Equal Earth, ceo svet; prstenovi preko 180. meridijana se seku na 180° (istočni vrh Čukotke ostaje van mape)
+    landW, homeW = [], []
+    for name, polys in topo("110m"):
+        if name == "Antarctica":
+            continue
+        rs = []
+        for pl in polys:
+            for r in pl:
+                if max(x for x, _ in r) - min(x for x, _ in r) >= 180:
+                    r = [(180 if x < 0 else x, y) for x, y in r]
+                if area(r) > 0.3:
+                    rs.append(dp(r, 0.12))
+        (homeW if name in ("Serbia", "Kosovo") else landW).append(path_world(rs))
+    xm = ee(180, 0)[0]
+    yt, yb = ee(0, 80)[1], ee(0, -57)[1]
+    m = {"vb": vb, "s": S, "land": "".join(land), "home": "".join(home), "bm": BM,
+         "ws": WS, "vbw": [-xm, yt, 2 * xm, yb - yt], "landW": "".join(landW), "homeW": "".join(homeW), "landB": "".join(landB), "homeB": "".join(homeB)}
     out = HERE / "mapa_inostranstvo.json"
     out.write_text(json.dumps(m, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     html = HTML.read_text(encoding="utf-8")

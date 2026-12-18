@@ -9,10 +9,8 @@ i upisuje u izbori2026.html `const PRETHODNI={m, o, liste, fp};`:
 - fp: otisak prsta 2023, {"first" | indeks liste: [[polje, broj mesta], ...]}, polje = y*50 + x;
 - fpx: isto bez inostranstva, zatvora i Kosova i Metohije.
 
-Mesto 2026. se spaja sa mestom iste opštine i istog broja iz 2023. ako je naziv mesta isti ili sličan, ili,
-kad se naziv promenio (preseljeno biračko mesto), ako se broj upisanih birača razlikuje najviše 15 %.
-U oba slučaja broj upisanih sme da se promeni najviše 40 %: veći skok znači promenjene granice biračkog mesta ili
-drugo mesto pod istim brojem (opšti nazivi kao „Основна школа“ se poklapaju i kad nije isto mesto).
+Mesto 2026. se spaja 1:1 sa mestom iz 2023. u istoj opštini po nazivu i broju upisanih (pravila uz funkciju spajanja ispod),
+ne više samo po istom broju mesta (13. 12.: 7.829 od 8.392 spojeno, ranije 7.110).
 Na obe liste Vučićeva lista je pod brojem 1 („Србија не сме да стане“ 2023, „Уједињена Србија“ 2026); njoj se 2023. dodaju i glasovi SRS (lista 3),
 koja je 2023. izašla samostalno, a 2026. je na listi Ujedinjena Srbija (`SNS_2023` ispod: [1, 3]).
 
@@ -34,36 +32,56 @@ norm = lambda s: re.sub(r"[^0-9А-Яа-яЂђЈјЉљЊњЋћЏџA-Za-z]", "", s
 html = HTML.read_bytes().decode("utf-8")
 data = json.loads(re.search(r"^const DATA=(.*);(?=\r?$)", html, re.M).group(1))
 old = {(r["opstina"].strip(), r["bm_broj"].strip()): r for r in csv.DictReader(open(SRC, encoding="utf-8-sig"))}
+old_op = {}
+for (o_, n_), r_ in old.items():
+    old_op.setdefault(o_, []).append(r_)
 
-out, stat, diff = {}, {"isti naziv": 0, "sličan naziv": 0, "preseljeno, isti broj birača": 0}, []
-miss = {"nema u 2023": 0, "drugo mesto": 0, "broj upisanih ±40 %": 0}
+def norm_bm(s):  # naziv mesta za poređenje: bez sufiksa „ - 2“, skraćenice ujednačene
+    s = re.sub(r"\s*[-–]\s*\d+\s*$", "", s.upper()).replace("ОСНОВНА ШКОЛА", "ОШ").replace("МЕСНА ЗАЈЕДНИЦА", "МЗ")
+    return norm(s)
+
+# Spajanje 1:1 u okviru opštine (izmenjeno 13. 12.: ranije samo po istom broju mesta, što je pogrešno spajalo mesta kojima se promenila
+# numeracija ili naziv). Parovi (mesto 2026, mesto 2023) se prihvataju ako je: naziv isti/skoro isti, a broj upisanih se menja najviše 40 %;
+# ili naziv sličan (>= 0,6) i promena do 25 %; ili naziv donekle sličan (>= 0,35) i promena do 6 %; ili isti broj mesta i promena do 6 %
+# (preseljeno biračko mesto). Zatim se uzimaju najbolji parovi redom (cena: sličnost naziva, promena upisanih, isti broj), svako mesto najviše jednom.
+sim_cache = {}
+def sim(x, y):
+    if (x, y) not in sim_cache:
+        sim_cache[(x, y)] = difflib.SequenceMatcher(None, x, y).ratio()
+    return sim_cache[(x, y)]
+
+by26 = {}
 for r in data["rows"]:
-    op, n, name, up = data["opstine"][r[1]][0], str(r[2]), r[3], r[4]
-    a = old.get((op.strip(), n))
-    if not a:
-        miss["nema u 2023"] += 1
-        continue
-    s = difflib.SequenceMatcher(None, norm(a["bm_naziv"]), norm(name)).ratio()
-    up0 = int(a["upisani_biraci"])
-    if not up0 or abs(up - up0) / up0 > .4:
-        miss["broj upisanih ±40 %"] += 1
-        continue
-    if s >= .99:
-        stat["isti naziv"] += 1
-    elif s >= .6:
-        stat["sličan naziv"] += 1
-    elif abs(up - up0) / up0 <= .15:
-        stat["preseljeno, isti broj birača"] += 1
-    else:
-        miss["drugo mesto"] += 1
-        diff.append((op, n, a["bm_naziv"], name, up0, up))
-        continue
-    out.setdefault(op, {})[n] = [up0, int(a["glasali_biraci"]), int(a["vazeci_glasovi"]), sum(int(a[f"lista_{i}"]) for i in SNS_2023),
-                                int(a["lista_2"]), int(a["nevazeci_listici"])]
+    if r[8]:
+        by26.setdefault(data["opstine"][r[1]][0].strip(), []).append(r)
+out, n_spojeno, miss = {}, 0, 0
+for op, L in by26.items():
+    C = old_op.get(op, [])
+    cand = []
+    for i, r in enumerate(L):
+        for j, b in enumerate(C):
+            up0 = int(b["upisani_biraci"])
+            if not up0:
+                continue
+            du = abs(r[4] - up0) / up0
+            ns = sim(norm_bm(r[3]), norm_bm(b["bm_naziv"]))
+            same = str(r[2]) == b["bm_broj"].strip()
+            if (ns >= .9 and du <= .4) or (ns >= .6 and du <= .25) or (ns >= .35 and du <= .06) or (same and du <= .06):
+                cand.append(((1 - ns) + 2 * du + (0 if same else .15), i, j, ns, du))
+    cand.sort()
+    ui, uj = set(), set()
+    for _, i, j, ns, du in cand:
+        if i in ui or j in uj:
+            continue
+        ui.add(i); uj.add(j)
+        a = C[j]
+        up0 = int(a["upisani_biraci"])
+        n_spojeno += 1
+        out.setdefault(op, {})[str(L[i][2])] = [up0, int(a["glasali_biraci"]), int(a["vazeci_glasovi"]),
+                                                sum(int(a[f"lista_{k}"]) for k in SNS_2023), int(a["lista_2"]), int(a["nevazeci_listici"])]
+    miss += len(L) - len(ui)
 
-print("Spojeno:", sum(stat.values()), stat, "| nije spojeno:", miss)
-for d in diff[:10]:
-    print("  drugo mesto:", d)
+print("Spojeno:", n_spojeno, "| nije spojeno:", miss)
 
 # Zbirovi po opštini (sva mesta iz 2023, bez spajanja po BM) za liste koje imaju naslednika 2026.
 # Ključ: indeks liste 2026 (od 0); vrednost: brojevi listi 2023 koje se sabiraju.
