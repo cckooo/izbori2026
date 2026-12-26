@@ -370,7 +370,7 @@ def index_page(groups, s, css, fonts, pred=False):
 
 # brojke RIK-a o predsedničkim izborima i rezultat lista kandidata 25. 10. (iste funkcije kao na sajtu; Karić 11, Dačić 2, Saičić 3 po listiću)
 JS_PRED = r"""() => { const P0=PRED; return {birac:N(P0.birac),bm:N(P0.bm),zemlja:N(P0.zemlja),ino:N(P0.ino),drzave:P0.drzave,zavodi:P0.zavodi,kim:P0.kim,jezika:P0.jezika,
-  old:N(ROWS.length),rez:(R=>{if(!R||!R.up||!R.bm[1])return null;const tot=R.kand.reduce((a,k)=>a+k[1],0)||1;return {k:[...R.kand].sort((a,b)=>b[1]-a[1]).map(k=>({n:k[0],p:P(k[1]/tot),v:N(k[1])})),izl:P(R.gl/R.up),va:N(R.va),nv:N(R.nv),gl:N(R.gl),up:N(R.up),bm:[N(R.bm[0]),N(R.bm[1])],gotovo:R.bm[0]>=R.bm[1],vreme:(R.vreme||"").slice(0,16).replace("T"," ")}})(PRED_REZ),c:[10,1,2].map(i=>({s:LISTS[i].short,p:P(TOTAL.v[i]/TOTAL.d),c:LISTS[i].c}))} }"""
+  old:N(ROWS.length),rez:(R=>{if(!R||!R.up||!R.bm[1])return null;const tot=R.va+R.nv||1;return {k:[...R.kand].sort((a,b)=>b[1]-a[1]).map(k=>({n:k[0],p:P(k[1]/tot),v:N(k[1])})),izl:P(R.gl/R.up),va:N(R.va),nv:N(R.nv),gl:N(R.gl),up:N(R.up),bm:[N(R.bm[0]),N(R.bm[1])],gotovo:R.bm[0]>=R.bm[1],vreme:(R.vreme||"").slice(0,16).replace("T"," ")}})(PRED_REZ),c:[10,1,2].map(i=>({s:LISTS[i].short,p:P(TOTAL.v[i]/TOTAL.d),c:LISTS[i].c}))} }"""
 RIK_VEST = "https://www.rik.parlament.gov.rs/vest/853835/zapoceto-stampanje-glasackih-listica-za-izbor-predsednika-republike.php"
 RIK_PROVERA = "https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php"
 
@@ -411,6 +411,10 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
     q5 = t("Šta je novo u odnosu na parlamentarne izbore?", "What is new compared with the parliamentary election?")
     a5 = t(f"Birača je {d['birac']} (na dan 11. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta određuju opštinske izborne komisije; promene po opštinama su na kartici „Biračka mesta“.",
            f"There are {d['birac']} registered voters (as of 11 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations are set by municipal electoral commissions; changes by municipality are on the “Polling stations” tab.")
+    lead = (t("Izbori za predsednika Republike održani su 27. decembra 2026. Rezultati su ispod, uz kandidate i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
+              "The presidential election was held on 27 December 2026. Results are below, with the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”.") if d.get("rez") else
+            t("Izbori za predsednika Republike su 27. decembra 2026. Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
+              "The presidential election is on 27 December 2026. Results will appear here as soon as RIK starts publishing them; until then, see the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”."))
     rez = d.get("rez")
     rez_html = ""
     if rez:
@@ -422,13 +426,13 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
             pass
         top = rez["k"][0]
         stanje = t("Obrađeno svih biračkih mesta.", "All polling stations counted.") if rez["gotovo"] else t(f"Obrađeno {rez['bm'][0]} od {rez['bm'][1]} biračkih mesta.", f"{rez['bm'][0]} of {rez['bm'][1]} polling stations counted.")
-        a4 = t(f"Rezultati su objavljeni: prvi je {top['n']} sa {top['p']} glasova. {stanje} Stanje: {rez['vreme']}. Privremeni, nezvanični prikaz prema podacima RIK-a; po biračkim mestima, opštinama i okruzima na kartici „Mapa“ i „Biračka mesta“.",
-               f"Results are in: {top['n']} leads with {top['p']} of the votes. {stanje} As of: {rez['vreme']}. Provisional, unofficial display based on RIK data; by polling station, municipality and district on the “Map” and “Polling stations” tabs.")
+        a4 = t(f"Rezultati su objavljeni: prvi je {top['n']} sa {top['p']} glasova. {stanje} Stanje: {rez['vreme']}. Privremeni, nezvanični prikaz prema podacima RIK-a.",
+               f"Results are in: {top['n']} leads with {top['p']} of the votes. {stanje} As of: {rez['vreme']}. Provisional, unofficial display based on RIK data.")
         rows = "".join(f"<tr><td>{i + 1}.</td><td><b>{e(k['n'])}</b></td><td class=\"num\">{k['p']}</td><td class=\"num\">{k['v']}</td></tr>" for i, k in enumerate(rez["k"]))
         rez_html = (f'<div class="block"><h2>{t("Rezultati", "Results")}</h2><p class="note">{stanje} {t("Stanje", "As of")}: {rez["vreme"]}. '
                     f'{t("Privremeni, nezvanični prikaz prema podacima RIK-a.", "Provisional, unofficial display based on RIK data.")}</p>'
                     f'<table><thead><tr><th></th><th>{t("Kandidat", "Candidate")}</th><th class="num">{t("Udeo", "Share")}</th><th class="num">{t("Glasova", "Votes")}</th></tr></thead><tbody>{rows}</tbody></table>'
-                    f'<p class="note">{t("Izlaznost", "Turnout")} {rez["izl"]} ({rez["gl"]} {t("od", "of")} {rez["up"]}); {rez["va"]} {t("važećih", "valid")}, {rez["nv"]} {t("nevažećih listića", "invalid ballots")}.</p></div>')
+                    f'<p class="note">{t("Izlaznost", "Turnout")} {rez["izl"]} ({rez["gl"]} {t("od", "of")} {rez["up"]}); {rez["va"]} {t("važećih", "valid")}, {rez["nv"]} {t("nevažećih listića", "invalid ballots")}. <a href="{A(s, "predsednicki-mapa")}">{t("Rezultati po opštinama →", "Results by municipality →")}</a></p></div>')
         desc = t(f"Preliminarni rezultati: {top['n']} {top['p']}, izlaznost {rez['izl']}. {stanje}", f"Preliminary results: {top['n']} {top['p']}, turnout {rez['izl']}. {stanje}")
         if cyr:
             desc = cyr(desc).replace("избори26.рс", "izbori26.rs")  # meta opis na ćirilici, adresa sajta ostaje latinicom
@@ -468,11 +472,11 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
 <div class="cdown" id="cdown"><b id="cd-n"></b> <i id="cd-t" style="font-style:normal"></i><span>{t("nedelja, 27. decembar 2026.", "Sunday, 27 December 2026")}</span></div>
 <script>(function(){{var n=Math.round((new Date(2026,11,27)-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5),b=document.getElementById("cd-n"),x=document.getElementById("cd-t"),w={json.dumps(CDOWN[s], ensure_ascii=False)};
 if(n>1){{b.textContent=n;x.textContent=n%10===1&&n%100!==11?w[0]:w[1]}}else if(n===1||n===0){{b.textContent=n?w[2]:w[3];x.textContent=w[4]}}else{{b.textContent="";x.textContent=w[5]}}}})()</script>
-<p class="lead">{t("Izbori za predsednika Republike su 27. decembra 2026. Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.", "The presidential election is on 27 December 2026. Results will appear here as soon as RIK starts publishing them; until then, see the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”.")}</p>
+<p class="lead">{lead}</p>
 {rez_html}
 <div class="block"><h2>{t("Kandidati", "Candidates")}</h2><p class="note">{t("Redosled na listiću određen je žrebom RIK-a 11. decembra 2026.", "The order on the ballot was drawn by RIK on 11 December 2026.")} <a class="keep" href="{RIK_VEST}" rel="noopener">rik.parlament.gov.rs</a></p><div class="cands">{cl}</div><p class="note">{t("Procenat je rezultat liste na parlamentarnim izborima 25. oktobra, a ne predviđanje predsedničkih glasova.", "The percentage is the list's result in the 25 October parliamentary election, not a forecast of presidential votes.")}</p></div>
 <div class="plinks">
-<a href="{A(s, "predsednicki-mapa")}"><b>{t("Mapa", "Map")}</b><span>{t("Promena broja mesta po opštinama i rezultati lista iz oktobra", "Change in polling stations by municipality and October list results")}</span></a>
+<a href="{A(s, "predsednicki-mapa")}"><b>{t("Mapa", "Map")}</b><span>{t("Rezultati kandidata po opštinama", "Candidates' results by municipality") if d.get("rez") else t("Promena broja mesta po opštinama i rezultati lista iz oktobra", "Change in polling stations by municipality and October list results")}</span></a>
 <a href="{A(s, "predsednicki-mesta")}"><b>{t("Biračka mesta", "Polling stations")}</b><span>{t("Gde ja glasam 27. decembra i šta se promenilo", "Where I vote on 27 December and what changed")}</span></a>
 <a href="{A(s, "predsednicki-poredjenje")}"><b>{t("Poređenje sa 25. 10.", "Compared with 25 Oct")}</b><span>{t("Kandidati i liste iz oktobra, po opštinama", "Candidates and October lists, by municipality")}</span></a>
 </div>
