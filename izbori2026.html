@@ -269,6 +269,10 @@ td.nas summary{cursor:pointer;list-style:none}
 .plinks a{display:flex;flex-direction:column;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .plinks a:hover{background:var(--hover);border-color:var(--accent)}.plinks a b::after{content:" →";color:var(--accent)}.plinks span{color:var(--muted);font-size:.88rem}
 @media(max-width:720px){.cands,.plinks{grid-template-columns:1fr}}
+.obav:empty,.obav[hidden]{display:none}
+.obav{display:block;margin:14px 0;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-left:5px solid #c77700;border-radius:8px;font-size:.95rem}
+main.stp~.obav,header~.obav{max-width:1100px;margin:14px auto;width:calc(100% - 28px);box-sizing:border-box}
+.obav summary{cursor:pointer;font-weight:700}.obav ul{margin:8px 0;padding-left:20px}.obav li{margin:3px 0}.obav p{margin:6px 0 0;color:var(--muted);font-size:.85rem}
 .izc2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
 .izc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 .izc .izd{color:var(--muted);font-size:.9rem;font-weight:600}
@@ -387,6 +391,7 @@ td.nas details[open] summary{display:none}
 </header>
 
 <main>
+<aside id="obav" class="obav"></aside>
   <section id="pocetna">
    <h1>Izbori u Srbiji 2026</h1>
    <p class="lead">Rezultati po biračkim mestima i selima za parlamentarne izbore održane 25. oktobra 2026, i sve o predsedničkim izborima 27. decembra 2026: kandidati, biračka mesta i rezultati čim ih RIK objavi.</p>
@@ -2669,8 +2674,7 @@ function viewPredsednicki(){
 `:""}
    ${sub==="mesta"?`<div class="block"><h3>${U("Gde ja glasam 27. decembra?","Where do I vote on 27 December?")}</h3>
    <p>${U(`Biračko mesto za svaki izbor je upisano u izvod iz biračkog spiska. Najpouzdanije je da ga proverite na sajtu RIK-a: `,`Your polling station is recorded in your extract from the voter register. The most reliable way is to check it on the RIK website: `)}<a class="keep" href="https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php" target="_blank" rel="noopener">${U("Provera izvoda iz biračkog spiska","Voter register extract check")}</a>.
-   ${U(`Pretraga na Pregledu pokazuje mesta sa izbora 25. oktobra; u opštinama gde se broj mesta promenio (tabela ispod) mesto je moglo biti promenjeno.`,`The search on the Overview shows stations from the 25 October election; in municipalities where the number of stations changed (table below) your station may have changed.`)}
-   <a href="#pregled">${U("Pretraga na Pregledu →","Search on the Overview →")}</a></p></div>
+   ${U(`U opštinama gde se broj mesta promenio (tabela ispod) vaše mesto je moglo biti promenjeno u odnosu na 25. oktobar.`,`In municipalities where the number of stations changed (table below), your station may differ from 25 October.`)}</p></div>
    <div class="block"><h3>${U("Šta se promenilo na biračkim mestima","What changed at polling stations")}</h3>
    <p>${U(`Biračka mesta za 27. decembra određuju opštinske izborne komisije. Prema broju mesta koji navodi sama odluka, ${ch.length} od ${known.length} opština sa pročitanom odlukom ima drugačiji broj mesta nego u oktobru (zbirno ${sg(dSum)}). RIK navodi ukupno ${N(ROWS.length-P0.bm)} mesta manje nego u oktobru (${N(ROWS.length)} → ${N(P0.bm)}).`,`Polling stations for 27 December are set by municipal electoral commissions. According to the number of stations stated in each decision, ${ch.length} of ${known.length} municipalities with a decision read have a different number than in October (${sg(dSum)} in total). RIK states ${N(ROWS.length-P0.bm)} fewer stations overall than in October (${N(ROWS.length)} → ${N(P0.bm)}).`)}</p>
    <div id="prTbl"></div>
@@ -2797,7 +2801,7 @@ function show(tab,first){ // first: prvi prikaz posle učitavanja (gotov Pregled
   if(!first||TER.includes(tab))window.scrollTo(0,0); // pri prvom prikazu ne vraćaj na vrh: posetilac je možda već skrolovao gotov Pregled
 }
 let inShow=false;
-const izOf=t=>t==="predsednicki"?"pred":t==="pocetna"?"home":"parl";
+const izOf=t=>t==="predsednicki"?"pred":t==="pocetna"||t==="metodologija"?"home":"parl"; // metodologija je zajednička: ne prebacuje na parlamentarne
 function repl(r){ // promena adrese bez novog prikaza (npr. izabrana opština u tabeli); izbor opštine iz spiska ili povratak na spisak je korak u istoriji
   const kind=x=>x.startsWith("opstina/"),push=PATHS&&!inShow&&kind(curRoute())!==kind(r);
   curR=r;try{history[push?"pushState":"replaceState"](null,"",PATHS?hrefOf(r):"#"+r)}catch(_){}
@@ -2832,7 +2836,26 @@ function initRoute(){
 // bledi prelaz na ivici menija dok ima još kartica levo/desno (na telefonu se ne vide sve)
 function navHint(){["#tabs","#ptabs"].forEach(q=>{const n=$(q);n.classList.toggle("more-r",n.scrollLeft+n.clientWidth<n.scrollWidth-4);n.classList.toggle("more-l",n.scrollLeft>4)})}
 $("#tabs").addEventListener("scroll",navHint,{passive:true});$("#ptabs").addEventListener("scroll",navHint,{passive:true});window.addEventListener("resize",navHint);
+// Obaveštenje RIK-a o izmenjenim biračkim mestima (predsednički 27. 12.); nestaje kad se birališta zatvore
+const OBAV_DO=Date.parse("2026-12-27T20:00:00+01:00");
+function obavFill(){
+  const el=$("#obav"); if(!el) return;
+  const li=(a,b)=>`<li><b>${a}</b>: ${b}</li>`, ob=U("Obrenovac","Obrenovac"), um=U("Čukarica (Umka)","Čukarica (Umka)"),
+        m=(sr,en)=>`${U(sr,en)}`;
+  el.innerHTML=`<details><summary>${U("Izmenjena biračka mesta 27. 12. u Obrenovcu i Umci (Čukarica): proverite pre glasanja","Changed polling station locations on 27 December in Obrenovac and Umka (Čukarica): check before you vote")}</summary><ul>`
+    +li(`${ob}, ${m("mesto 14","station 14")}`, U("Dečije obdanište „Zeka“, Ivana Štagljara 2","“Zeka” kindergarten, Ivana Štagljara 2"))
+    +li(`${ob}, ${m("mesta 28, 29, 30 i 31","stations 28, 29, 30 and 31")}`, U("Tehnička škola Obrenovac, Kralja Petra <span class=\"keep\">I</span> 12","Obrenovac Technical School, Kralja Petra I 12"))
+    +li(`${ob}, ${m("mesto 32","station 32")}`, U("Prva obrenovačka osnovna škola, Miloša Obrenovića 169","First Obrenovac Primary School, Miloša Obrenovića 169"))
+    +li(`${ob}, ${m("mesto 46","station 46")}`, U("Osnovna škola „Živojin Perić“, Stubline, Valjevski put 242","“Živojin Perić” Primary School, Stubline, Valjevski put 242"))
+    +li(`${um}, ${m("mesta 84 i 87","stations 84 and 87")}`, U("Sala „Božić“, Ilije Babića 2a","“Božić” hall, Ilije Babića 2a"))
+    +li(`${um}, ${m("mesto 85","station 85")}`, U("Pošta, Železnička 146","Post office, Železnička 146"))
+    +li(`${um}, ${m("mesto 86","station 86")}`, U("Dom penzionera, Karađorđeva 1a","Pensioners' home, Karađorđeva 1a"))
+    +`</ul><p><a href="https://www.rik.parlament.gov.rs/tekst/924902/obavestenje-o-izmeni-lokacija.php" target="_blank" rel="noopener">${U("Izvor: obaveštenje Republičke izborne komisije","Source: notice of the Republic Electoral Commission")}</a></p></details>`;
+  if(script==="cyr") locNode(el);
+  el.hidden=Date.now()>=OBAV_DO;
+}
 function chrome(){
+  obavFill();
   document.documentElement.lang={cyr:"sr-Cyrl",lat:"sr-Latn",en:"en"}[script];
   setMeta(izOf(cur),curR);
   $(".brand").href=PATHS?hrefOf("pocetna"):"./";

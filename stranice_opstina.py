@@ -174,6 +174,9 @@ PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-mapa", "Mapa", 
          ("predsednicki-poredjenje", "Sa 25. 10.", "Vs. 25 Oct"), ("predsednicki-p2022", "Sa 2022.", "Vs. 2022")]
 
 
+OBAV = {}  # obaveštenje o izmenjenim biračkim mestima, po pismu (uzima se iz objavljene stranice, vidi main)
+
+
 def header(s, pred=False):
     # pred: stranica predsedničkih izbora (podmeni kao na glavnom sajtu, „Pregled“ je ova stranica)
     tabs, sel = (PTABS, "predsednicki") if pred else (TABS, "teritorija")
@@ -194,6 +197,7 @@ def header(s, pred=False):
     return (f'<header class="top"><div class="top-in"><a class="brand" href="{A(s, "pocetna")}">{tr(s, "Izbori u Srbiji 2026", "Serbia elections 2026")}</a>'
             f'{izb}<div class="seg keep" id="lang" role="group" aria-label="{tr(s, "Jezik i pismo", "Language")}">{lang}</div></div>'
             f'<div class="sub"><div class="sub-in"><nav id="tabs" aria-label="{tr(s, "Pregledi", "Views")}">{nav}</nav>{ter}</div></div></header>'
+            + OBAV.get(s, "") +
             '<script>'
             # kao na glavnom sajtu: izabrana kartica u vidnom polju, bledi prelaz dok ima još kartica sa strane
             '(function(){var n=document.getElementById("tabs"),s=n.querySelector("[aria-current=page]");'
@@ -474,7 +478,7 @@ if(n>1){{b.textContent=n;x.textContent=en?"days to the election":(n%10===1&&n%10
 </div>
 {opl}<details class="fold note"><summary><b>{t("Izvor i dodatne brojke", "Source and more figures")}</b></summary><ul>{facts}</ul><p class="note">{t("Izvor: saopštenje RIK-a od 13. decembra 2026.", "Source: RIK statement of 13 December 2026.")} <a class="keep" href="{RIK_VEST}" rel="noopener">rik.parlament.gov.rs</a></p></details>
 <div class="block"><h2>{t("Najčešća pitanja", "Frequently asked questions")}</h2>{"".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq)}</div>
-<div class="cta"><a class="btn" href="{A(s, "predsednicki-mapa")}">{t("Otvori predsedničke izbore na sajtu →", "Open the presidential election on the site →")}</a><a class="btn ghost" href="/opstina/{SFX[s]}">{t("Rezultati po opštinama (25. 10.)", "Results by municipality (25 Oct)")}</a></div>
+<div class="cta"><a class="btn" href="{A(s, "predsednicki-mapa")}">{t("Otvori predsedničke izbore na sajtu →", "Open the presidential election on the site →")}</a><a class="btn ghost" href="/predsednicki/opstine/{SFX[s]}">{t("Sve opštine", "All municipalities")}</a></div>
 <p class="note">{t("Neslužbeni prikaz; važe samo podaci koje objavi RIK.", "Unofficial presentation; only data published by RIK are authoritative.")} <a href="{A(s, "metodologija")}">{t("O sajtu i metodologija", "About and methodology")}</a></p>
 </main>{footer_html(s)}</body>"""
     return f"""<!doctype html>
@@ -530,6 +534,9 @@ def main():
             pg.wait_for_function("typeof OP!=='undefined'&&cur==='pregled'", timeout=60000)
             pg.evaluate("setScript('lat')")
             pg.evaluate("loadLazy('prethodni')")  # poređenje sa 2023. za sažetak
+            for s in SFX:
+                OBAV[s] = pg.evaluate("s=>{const p=script;script=s;obavFill();const h=document.querySelector('#obav').outerHTML;script=p;obavFill();return h}", s) + (
+                    '<script>if(Date.now()>=Date.parse("2026-12-27T20:00:00+01:00"))document.getElementById("obav").hidden=true</script>')
             snap = pg.evaluate("fmtSnap()")
             snap_iso = str(pg.evaluate("DATA.snapshot") or "")[:10]  # datum poslednjeg unosa rezultata (za lastmod)
             pred_iso = str(pg.evaluate("PRED_REZ&&PRED_REZ.vreme||\"\"") or "")[:10]  # datum poslednjih rezultata predsedničkih izbora (za lastmod)

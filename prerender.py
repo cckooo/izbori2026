@@ -46,6 +46,7 @@ def main():
                 # zajednička početna (njeno stanje su izbor izbora, naslov i meni)
                 visit("pocetna", "#pocetna .izc")
                 out = pg.evaluate("""() => ({
+                    obav: document.querySelector('#obav').innerHTML,
                     terNav: document.querySelector('#terNav').innerHTML,
                     pocetna: document.querySelector('#pocetna').innerHTML,
                     tabs: document.querySelector('#tabs').innerHTML,
@@ -78,6 +79,7 @@ def main():
     # skrivene sekcije (stari Pregled na latinici, predsednička) se ne upisuju: Pregled je na /parlamentarni/, predsednička je laka stranica
     html = put(html, r'(<section id="pregled"[^>]*>).*?(</section>)', "")
     html = put(html, r'(<section id="predsednicki"[^>]*>).*?(</section>)', "")
+    html = put(html, r'(<aside[^>]*id="obav"[^>]*>).*?(</aside>)', part["obav"])
     html = put(html, r'(<nav[^>]*id="terNav"[^>]*>).*?(</nav>)', part["terNav"])
     html = put(html, r'(<div[^>]*id="izb"[^>]*>).*?(</div>)', part["izb"])
     html = put(html, r'(<nav[^>]*id="tabs"[^>]*>).*?(</nav>)', part["tabs"])
@@ -88,10 +90,10 @@ def main():
     # po ?jezik= u adresi ili izboru sačuvanom u pregledaču
     pick = ('var q=new URLSearchParams(location.search).get("jezik"),s=["cyr","lat","en"].indexOf(q)>=0?q:localStorage.getItem("izbori2026.jezik");'
             'if(s!=="lat"&&s!=="en")return;var g=function(k){var t=document.getElementById("pre-"+s+"-"+k);return t?t.innerHTML:null};')
-    tpl = "".join(f'<template id="pre-{s}-{k}">{v[k]}</template>' for s, v in other.items() for k in ("pocetna", "izb", "tabs", "ptabs"))
+    tpl = "".join(f'<template id="pre-{s}-{k}">{v[k]}</template>' for s, v in other.items() for k in ("obav", "pocetna", "izb", "tabs", "ptabs"))
     tpl += "".join(f'<template id="pre-{s}-title">{v["title"].replace("&", "&amp;").replace("<", "&lt;")}</template>' for s, v in other.items())
     swap1 = ('<script>(function(){try{' + pick +
-             'var x=g("pocetna");if(x!=null)document.getElementById("pocetna").innerHTML=x;'
+             'var x=g("obav");if(x!=null)document.getElementById("obav").innerHTML=x;x=g("pocetna");if(x!=null)document.getElementById("pocetna").innerHTML=x;'
              'x=g("izb");if(x!=null)document.getElementById("izb").innerHTML=x;x=g("tabs");if(x!=null)document.getElementById("tabs").innerHTML=x;x=g("ptabs");if(x!=null)document.getElementById("ptabs").innerHTML=x;'
              'x=g("title");if(x!=null)document.title=x;document.documentElement.lang=s==="en"?"en":"sr-Latn";'
              'document.querySelectorAll("#lang button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.s===s)})'
