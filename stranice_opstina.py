@@ -626,9 +626,9 @@ def main():
                 out.mkdir(parents=True, exist_ok=True)
                 (out / "index.html").write_text(hd + body, encoding="utf-8")
             # stranica predsedničkih izbora 27. 12. (/predsednicki/, lat/, en/): tekst bez JavaScripta, meta podaci, FAQ i JSON-LD
-            PT = {"lat": ("Predsednički izbori 27. 12. 2026: kandidati | izbori26.rs",
+            PT = {"lat": ("Predsednički izbori 2026: rezultati i kandidati | izbori26.rs",
                           "Izbori za predsednika Srbije 27. 12. 2026: kandidati, broj biračkih mesta, promene u odnosu na parlamentarne izbore i rezultati čim ih RIK objavi."),
-                  "en": ("Serbia presidential election 27 Dec 2026: candidates | izbori26.rs",
+                  "en": ("Serbia presidential election 2026: results and candidates | izbori26.rs",
                          "Serbia's presidential election on 27 Dec 2026: candidates, number of polling stations, changes since the parliamentary election, and results as soon as RIK publishes them.")}
             PT["cyr"] = tuple(pg.evaluate("x=>cyr(x)", x).replace("избори26.рс", "izbori26.rs") for x in PT["lat"])  # adresa sajta ostaje latinicom
             for s, j, sn in VER:
