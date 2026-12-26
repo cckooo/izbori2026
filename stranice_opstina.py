@@ -375,6 +375,12 @@ RIK_VEST = "https://www.rik.parlament.gov.rs/vest/853835/zapoceto-stampanje-glas
 RIK_PROVERA = "https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php"
 
 
+# odbrojavanje ispisuje skripta, a JS_CYR ne preslovljava tekst u skriptama, pa svako pismo ima svoj tekst
+CDOWN = {"lat": ["dan do izbora", "dana do izbora", "Sutra", "Danas", "su izbori", "Izbori su održani 27. decembra"],
+         "cyr": ["дан до избора", "дана до избора", "Сутра", "Данас", "су избори", "Избори су одржани 27. децембра"],
+         "en": ["days to the election", "days to the election", "Tomorrow", "Today", "is the election", "The election was held on 27 December"]}
+
+
 def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
     """Stranica predsedničkih izbora 27. 12. (/predsednicki/, /lat/, /en/): tekst bez JavaScripta za pretraživače i pregled linka.
     d: brojke sa sajta na pismu/jeziku s; title/desc su već na pismu stranice."""
@@ -460,8 +466,8 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
 <h1>{t("Predsednički izbori 27. decembra 2026.", "Presidential election, 27 December 2026")}</h1>
 {share_btn(s)}
 <div class="cdown" id="cdown"><b id="cd-n"></b> <i id="cd-t" style="font-style:normal"></i><span>{t("nedelja, 27. decembar 2026.", "Sunday, 27 December 2026")}</span></div>
-<script>(function(){{var n=Math.round((new Date(2026,11,27)-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5),b=document.getElementById("cd-n"),x=document.getElementById("cd-t"),en={json.dumps(s == "en")},sr={json.dumps(s != "en")};
-if(n>1){{b.textContent=n;x.textContent=en?"days to the election":(n%10===1&&n%100!==11?"dan do izbora":"dana do izbora")}}else if(n===1){{b.textContent=en?"Tomorrow":"Sutra";x.textContent=en?"is the election":"su izbori"}}else if(n===0){{b.textContent=en?"Today":"Danas";x.textContent=en?"is the election":"su izbori"}}else{{b.textContent="";x.textContent=en?"The election was held on 27 December":"Izbori su održani 27. decembra"}}}})()</script>
+<script>(function(){{var n=Math.round((new Date(2026,11,27)-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5),b=document.getElementById("cd-n"),x=document.getElementById("cd-t"),w={json.dumps(CDOWN[s], ensure_ascii=False)};
+if(n>1){{b.textContent=n;x.textContent=n%10===1&&n%100!==11?w[0]:w[1]}}else if(n===1||n===0){{b.textContent=n?w[2]:w[3];x.textContent=w[4]}}else{{b.textContent="";x.textContent=w[5]}}}})()</script>
 <p class="lead">{t("Izbori za predsednika Republike su 27. decembra 2026. Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.", "The presidential election is on 27 December 2026. Results will appear here as soon as RIK starts publishing them; until then, see the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”.")}</p>
 {rez_html}
 <div class="block"><h2>{t("Kandidati", "Candidates")}</h2><p class="note">{t("Redosled na listiću određen je žrebom RIK-a 11. decembra 2026.", "The order on the ballot was drawn by RIK on 11 December 2026.")} <a class="keep" href="{RIK_VEST}" rel="noopener">rik.parlament.gov.rs</a></p><div class="cands">{cl}</div><p class="note">{t("Procenat je rezultat liste na parlamentarnim izborima 25. oktobra, a ne predviđanje predsedničkih glasova.", "The percentage is the list's result in the 25 October parliamentary election, not a forecast of presidential votes.")}</p></div>
