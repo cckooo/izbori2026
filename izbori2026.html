@@ -2468,6 +2468,32 @@ const predKey=sub=>sub==="osnovno"?"predsednicki":"predsednicki-"+sub; // adresa
 // Kandidati i liste parlamentarnih izbora 25. 10. koje im odgovaraju (indeks u LISTS): Saičić – 3. Studentska lista, Dačić – 2. Dačić – Faktor stabilnosti,
 // Karić – 11. Karić – Pokret snaga Srbije. To je samo polazna tačka za poređenje: glasovi liste nisu glasovi kandidata (Vučić nije kandidat)
 const PCAND=[["Radomir Saičić",2],["Ivica Dačić",1],["Bogoljub Karić",10]];
+// Pretraga na predsedničkim stranama: opština, naselje ili naziv biračkog mesta (podaci od 25. 10.) → strana opštine.
+// Naziv i broj mesta se ne prikazuju, jer mesta za 27. 12. nisu proverena; za tačno mesto vodi na proveru RIK-a.
+let prQ=(()=>{try{return /predsednicki/.test(location.pathname)?(new URLSearchParams(location.search).get("q")||"").slice(0,80):""}catch(e){return ""}})(); // ?q= šalje polje sa lake strane /predsednicki/
+const prSearchBox=()=>`<div class="block gde"><h3>${U("Pronađi opštinu, mesto ili biračko mesto","Find a municipality, town or polling station")}</h3>
+  <input type="search" id="prQ" class="gdeq" autocomplete="off" value="${esc(prQ)}" placeholder="${U("npr. Čačak, Zlatibor, OŠ Sveti Sava…","e.g. Čačak, Zlatibor, OŠ Sveti Sava…")}" aria-label="${U("Pretraga opštine, naselja ili biračkog mesta","Search municipality, settlement or polling station")}">
+  <div id="prRes" aria-live="polite"></div></div>`;
+function prSearchInit(){const inp=$("#prQ");if(!inp)return;inp.oninput=()=>{prQ=inp.value;prSearch()};prSearch()}
+function prSearch(){
+  const host=$("#prRes"),all=flat(prQ.trim()).split(/\s+/).filter(Boolean),txt=all.filter(w=>!/^\d+$/.test(w)),words=txt.length?txt:all,q=words.join(" ");if(!host)return; // broj mesta uz naziv („Mladenovac 38“) se preskače
+  if(q.length<2){host.innerHTML="";return}
+  const hit=new Map(),has=s=>words.every(w=>s.includes(w)); // opština → {s: 0 naziv opštine, 1 naselje, 2 biračko mesto; nas}
+  OP.forEach((o,i)=>{const n=flat(o.name);if(has(n))hit.set(i,{s:n.split(/\s+/).some(w=>w.startsWith(words[0]))?0:.5,nas:new Set()})});
+  for(const r of ROWS){
+    const on=flat(OP[r.op].name),h=hit.get(r.op),nas=r.nsl&&words.some(w=>flat(r.nsl).includes(w))&&has(flat(r.nsl)+" "+on);
+    if(h&&h.s<1)continue;
+    if(nas){if(!h||h.s>1)hit.set(r.op,{s:1,nas:new Set([r.nsl])});else h.nas.add(r.nsl)}
+    else if(!h&&has(flat(r.nm)+" "+on))hit.set(r.op,{s:2,nas:new Set()});
+  }
+  const rk=h=>h.s!==1?h.s:[...h.nas].some(n=>flat(n)===q)?1:[...h.nas].some(n=>(" "+flat(n)).includes(" "+q))?1.3:1.6; // tačan naziv naselja, pa početak reči, pa ostalo
+  const L=[...hit].sort((a,b)=>rk(a[1])-rk(b[1])||T(OP[a[0]].name).localeCompare(T(OP[b[0]].name),"sr")),MX=12;
+  const rik=`<p class="note">${U("Vaše tačno biračko mesto za 27. 12. proverite na sajtu RIK-a: ","Check your exact polling station for 27 Dec on the RIK website: ")}<a href="https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php" target="_blank" rel="noopener">${U("Provera izvoda iz biračkog spiska","Voter register extract check")}</a>.</p>`;
+  host.innerHTML=(L.length?L.slice(0,MX).map(([i,h])=>{const r=predOp(i),ns=[...h.nas],P3=PRED.o.find(x=>x[0]===i),bm=P3&&P3[2];
+    return `<div class="gdehit"><div class="gdet"><a href="#predsednicki-opstina/${opSlug(i)}"><b>${esc(T(OP[i].name))}</b></a>${h.s===1?`<br><span class="muted">${U("Naselje","Settlement")}: ${esc(ns.slice(0,3).map(T).join("; "))}${ns.length>3?"…":""}</span>`:h.s===2?`<br><span class="muted">${U("ima biračko mesto tog naziva (podaci od 25. 10.)","has a polling station with that name (25 Oct data)")}</span>`:""}</div>
+      <div class="gder">${r?`${sw(r.k[0].L)}<b>${esc(r.k[0].prez)}</b> ${P(r.k[0].v)} · ${U("obrađeno","counted")} ${N(r.obr)}/${N(r.uk)}`:bm?`<span class="muted">${U("biračkih mesta","polling stations")}: ${N(bm)}</span>`:""}</div></div>`}).join("")+(L.length>MX?`<p class="muted">${U(`Još ${N(L.length-MX)}; dopunite pretragu.`,`${N(L.length-MX)} more; refine the search.`)}</p>`:"")
+    :`<p class="muted">${U("Nema pogodaka. Pokušajte sa nazivom opštine ili sela.","No matches. Try a municipality or village name.")}</p>`)+rik;
+}
 let predMapMode=null; // null = podrazumevano: ko vodi kad ima rezultata, inače promena broja mesta
 const PMK=/^r(\d)$/;
 function predMapa(){
@@ -2502,6 +2528,7 @@ function predMapa(){
   const ins=Object.entries(MAP.ins||{}).map(([k,m])=>`<figure class="mapins city"><figcaption>${k==="bg"?U("Beograd","Belgrade"):U("Niš","Niš")}</figcaption><svg viewBox="0 0 ${m.w} ${m.h}" role="img" aria-label="${k==="bg"?U("Beograd","Belgrade"):"Niš"}">${mapPaths(m.o,vals,1)}${bar(m)}</svg></figure>`).join("");
   host.innerHTML=`${h2}${shareBtn("prLink")}
    <p>${rez?U(`Rezultati predsedničkih izbora po opštinama, prema do sada obrađenim mestima (${N(PRED_REZ.bm[0])} od ${N(PRED_REZ.bm[1])}); stanje: ${esc(fmtSnap(PRED_REZ.vreme))}. Privremeni, nezvanični prikaz prema podacima RIK-a. Klik na opštinu otvara njenu stranu.`,`Presidential results by municipality, from the stations counted so far (${N(PRED_REZ.bm[0])} of ${N(PRED_REZ.bm[1])}); as of ${esc(fmtSnap(PRED_REZ.vreme))}. Provisional, unofficial display based on RIK data. Click a municipality to open its page.`):ck?U(`Udeo liste „${esc(LISTS[CL].short)}“ u listićima u kutiji na parlamentarnim izborima 25. oktobra, po opštinama. To je polazna tačka za predsedničke izbore, ne njihov rezultat: glasovi liste nisu glasovi kandidata. Klik na opštinu otvara njenu stranu u predsedničkim izborima.`,`Share of the “${esc(LISTS[CL].short)}” list in ballots in the box at the 25 October parliamentary election, by municipality. This is a starting point for the presidential election, not its result: a list's votes are not a candidate's votes. Click a municipality to open its presidential-election page.`):U(`Broj biračkih mesta po opštinama za 27. decembra, prema odlukama opštinskih izbornih komisija, u odnosu na parlamentarne izbore od 25. oktobra. ${HASPO()?"":"Rezultati predsedničkih izbora biće na ovoj mapi čim ih RIK počne da objavljuje. "}Klik na opštinu otvara njenu stranu u predsedničkim izborima.`,`Number of polling stations per municipality for 27 December, according to municipal electoral commission decisions, compared with the 25 October parliamentary election. ${HASPO()?"":"Presidential results will appear on this map once RIK starts publishing them. "}Click a municipality to open its presidential-election page.`)}</p>
+   ${prSearchBox()}
    <div class="ctl"><label>${U("Prikaz","Show")}<select id="pmMode">${modes}</select></label></div>
    <div class="lgd maplgd">${legend}</div>
    <div class="mapwrap"><svg class="mapsvg" viewBox="0 0 ${MAP.w} ${MAP.h}" role="img" aria-label="${U("Mapa Srbije po opštinama","Map of Serbia by municipality")}">${bg}${mapPaths(MAP.o,vals,1)}</svg><div class="mapside">${ins}<p id="pmInfo" class="note" style="min-height:2.6em"></p></div></div>
@@ -2509,6 +2536,7 @@ function predMapa(){
    ${HASPO()?`<h3>${U("Rezultati po opštinama","Results by municipality")}</h3><div id="prOpT"></div>`:""}
    <p class="note">${rez?U("Granice opština: © <span class='keep'>OpenStreetMap</span> saradnici (<span class='keep'>ODbL</span>), uprošćeno. Udeli su od listića u kutiji (kao RIK), samo za obrađena mesta. Sive opštine: još nema obrađenih mesta.","Municipal boundaries: © OpenStreetMap contributors (ODbL), simplified. Shares are of ballots in the box (as RIK), counted stations only. Grey municipalities: no stations counted yet."):ck?U("Granice opština: © <span class='keep'>OpenStreetMap</span> saradnici (<span class='keep'>ODbL</span>), uprošćeno. Udeli su od listića u kutiji (kao RIK), samo za mesta sa unetim rezultatom.","Municipal boundaries: © OpenStreetMap contributors (ODbL), simplified. Shares are of ballots in the box (as RIK), counted stations only."):U(`Sive opštine: broj mesta za 27. 12. nismo uspeli da pročitamo iz odluke ili odluke nema (${N(nUn)} od ${N(PRED.o.length)}, među njima Kosovo i Metohija). Granice opština: © <span class='keep'>OpenStreetMap</span> saradnici (<span class='keep'>ODbL</span>), uprošćeno.`,`Grey municipalities: we could not read the number of stations for 27 Dec from the decision, or there is no decision (${N(nUn)} of ${N(PRED.o.length)}, including Kosovo and Metohija). Municipal boundaries: © OpenStreetMap contributors (ODbL), simplified.`)}</p>`;
   if(HASPO())predOpTable($("#prOpT",host));
+  prSearchInit();
   $("#pmMode").onchange=e=>{predMapMode=e.target.value;predMapa()};
   $("#prLink").onclick=e=>shareLink(siteUrl("#predsednicki-mapa"),S("Predsednički izbori: mapa","Presidential election: map"),e.currentTarget);
   $$("path[data-op]",host).forEach(p=>{
@@ -2684,7 +2712,7 @@ function viewPredsednicki(){
    ${sub==="osnovno"?`<div class="cdown">${(()=>{const d=Math.round((new Date(2026,11,27)-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5);
      return d>1?`<b>${d}</b> ${U(d%10===1&&d%100!==11?"dan do izbora":"dana do izbora","days to the election")}`:d===1?`<b>${U("Sutra","Tomorrow")}</b> ${U("su izbori","is the election")}`:d===0?`<b>${U("Danas","Today")}</b> ${U("su izbori","is the election")}`:U("Izbori su održani 27. decembra","The election was held on 27 December")})()}
      <span>${U("nedelja, 27. decembar 2026.","Sunday, 27 December 2026")}</span></div><p class="lead">${U(`Izbori za predsednika Republike su 27. decembra 2026. ${PRED_REZ?"Rezultati su ispod, uz kandidate i biračka mesta. ":"Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. "}Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.`,`The presidential election is on 27 December 2026. ${PRED_REZ?"Results are below, with the candidates and polling stations. ":"Results will appear here as soon as RIK starts publishing them; until then, see the candidates and polling stations. "}Results of the 25 October parliamentary election are under “Parliamentary”.`)}</p>
-   ${sub==="osnovno"?predRezBlock():""}
+   ${sub==="osnovno"?predRezBlock()+prSearchBox():""}
    <div class="block"><h3>${U("Kandidati","Candidates")}</h3>
    <p class="note">${U("Redosled na listiću određen je žrebom RIK-a 11. decembra 2026.","The order on the ballot was drawn by RIK on 11 December 2026.")}
    <a class="keep" href="https://www.rik.parlament.gov.rs/vest/853391/96-sednica-republicke-izborne-komisije.php" target="_blank" rel="noopener">rik.parlament.gov.rs</a></p>
@@ -2709,8 +2737,8 @@ function viewPredsednicki(){
    <details class="fold note"><summary><b>${U("Izvor i dodatne brojke","Source and more figures")}</b></summary><p class="note">${U(`Izvor: saopštenje RIK-a od 13. decembra 2026. (početak štampanja listića). Uz to: ${P0.zavodi} biračkih mesta u zavodima za izvršenje krivičnih sankcija, ${P0.kim} mesta za birače sa Kosova i Metohije (Raška, Kuršumlija, Vranje, Tutin), listići u ${P0.jezika} jezičke varijante.`,`Source: RIK statement of 13 December 2026 (start of ballot printing). Also: ${P0.zavodi} polling stations in prisons, ${P0.kim} stations for voters from Kosovo and Metohija (Raška, Kuršumlija, Vranje, Tutin), ballots in ${P0.jezika} language variants.`)}
    <a class="keep" href="https://www.rik.parlament.gov.rs/vest/853835/zapoceto-stampanje-glasackih-listica-za-izbor-predsednika-republike.php" target="_blank" rel="noopener">rik.parlament.gov.rs</a></p></details>
 `:""}
-   ${sub==="mesta"?`<div class="block"><h3>${U("Gde ja glasam 27. decembra?","Where do I vote on 27 December?")}</h3>
-   <p>${U(`Biračko mesto za svaki izbor je upisano u izvod iz biračkog spiska. Najpouzdanije je da ga proverite na sajtu RIK-a: `,`Your polling station is recorded in your extract from the voter register. The most reliable way is to check it on the RIK website: `)}<a class="keep" href="https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php" target="_blank" rel="noopener">${U("Provera izvoda iz biračkog spiska","Voter register extract check")}</a>.
+   ${sub==="mesta"?`${prSearchBox()}<div class="block"><h3>${U("Gde ja glasam 27. decembra?","Where do I vote on 27 December?")}</h3>
+   <p>${U(`Biračko mesto za svaki izbor je upisano u izvod iz biračkog spiska. Najpouzdanije je da ga proverite na sajtu RIK-a: `,`Your polling station is recorded in your extract from the voter register. The most reliable way is to check it on the RIK website: `)}<a href="https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php" target="_blank" rel="noopener">${U("Provera izvoda iz biračkog spiska","Voter register extract check")}</a>.
    ${U(`U opštinama gde se broj mesta promenio (tabela ispod) vaše mesto je moglo biti promenjeno u odnosu na 25. oktobar.`,`In municipalities where the number of stations changed (table below), your station may differ from 25 October.`)}</p></div>
    <div class="block"><h3>${U("Šta se promenilo na biračkim mestima","What changed at polling stations")}</h3>
    <p>${U(`Biračka mesta za 27. decembra određuju opštinske izborne komisije. Prema broju mesta koji navodi sama odluka, ${ch.length} od ${known.length} opština sa pročitanom odlukom ima drugačiji broj mesta nego u oktobru (zbirno ${sg(dSum)}). RIK navodi ukupno ${N(ROWS.length-P0.bm)} mesta manje nego u oktobru (${N(ROWS.length)} → ${N(P0.bm)}).`,`Polling stations for 27 December are set by municipal electoral commissions. According to the number of stations stated in each decision, ${ch.length} of ${known.length} municipalities with a decision read have a different number than in October (${sg(dSum)} in total). RIK states ${N(ROWS.length-P0.bm)} fewer stations overall than in October (${N(ROWS.length)} → ${N(P0.bm)}).`)}</p>
@@ -2722,6 +2750,7 @@ function viewPredsednicki(){
     {id:"nov",label:U("27. 12.","27 Dec"),num:true,get:r=>r.nov,render:r=>r.nov==null?"—":N(r.nov)},
     {id:"d",label:U("Razlika","Change"),num:true,get:r=>r.d,render:r=>r.d==null?"—":r.d===0?"0":`<b>${sg(r.d)}</b>`},
     {id:"doc",label:U("Odluka","Decision"),nosort:true,render:dl}];
+  prSearchInit();
   if($("#prTbl"))dataTable($("#prTbl"),"pred",cols,rows,{csv:"predsednicki-broj-mesta",sort:"d",dir:1,page:25,wide:true});
   $("#prLink").onclick=e=>shareLink(siteUrl(sub==="osnovno"?"#predsednicki":"#predsednicki-"+sub),S("Predsednički izbori 27. 12.","Presidential election, 27 Dec"),e.currentTarget);
 }
