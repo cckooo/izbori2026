@@ -68,7 +68,7 @@ def opstine(data):
         for k in ("name:sr", "name"):
             if t.get(k):
                 by_name.setdefault(t[k].strip().lower(), []).append(e)  # npr. „Црвени Крст“ / „Црвени крст“
-    kosovo = [e for e in tags if e["tags"].get("admin_level") == "6" and str(e["tags"].get("name", "")).startswith("Komuna e")]
+    kosovo = [e for e in tags if e["tags"].get("admin_level") == "6" and "Komuna e " in str(e["tags"].get("name", ""))]  # i dvojezični nazivi („Opština Gračanica / Komuna e …“), da na mapi ne ostanu rupe
 
     pick = {}
     for name, _ in data["opstine"]:
@@ -126,6 +126,11 @@ def main():
     for name, c in pick.items():
         if c:
             res["o"][name] = path(G[c[0]], s, minx, miny, TOL)
+    # OSM deli Kosovsku Mitrovicu na dve opštine, a kod RIK-a je jedna: severni deo dobija istu boju
+    for e in kosovo:
+        if "Северна Косовска Митровица" in str(e["tags"].get("name:sr", "")) and "Косовска Митровица" in res["o"] and e["id"] not in used:
+            res["o"]["Косовска Митровица"] += path(G[e["id"]], s, minx, miny, TOL)
+            used.add(e["id"])
     res["bg"] = [path(G[e["id"]], s, minx, miny, TOL) for e in kosovo if e["id"] not in used and G.get(e["id"])]
     # uvećani isečci za Beograd i Niš (gradske opštine su premale na glavnoj mapi)
     okrug = {n: data["okruzi"][o] for n, o in data["opstine"]}
