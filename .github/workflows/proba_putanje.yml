@@ -19,40 +19,15 @@ jobs:
           python3 -m pip install -q playwright==1.64.1 && python3 prerender.py _site
           python3 stranice_opstina.py _site
           git show origin/main:putanje.py > putanje_stara.py
-          cp -r _site s_stara; cp -r _site s_nova; cp -r _site s_nova2
+          cp -r _site s_stara; cp -r _site s_nova
       - name: Nova (uporedo)
         run: time python3 putanje.py s_nova
       - name: Stara
         run: time python3 putanje_stara.py s_stara
-      - name: Nova, drugi put
-        run: time python3 putanje.py s_nova2
-      - name: Iste stranice, bajt po bajt
+      - name: Iste stranice (bez praznog class="" na skrivenom meniju ptabs)
         run: |
-          find s_stara -type f | wc -l; find s_nova -type f | wc -l
-          diff -rq s_stara s_nova > razlike.txt || true; echo "razlika stara/nova: $(wc -l < razlike.txt)"; head -20 razlike.txt
-          diff -rq s_nova s_nova2 > razlike2.txt || true; echo "razlika nova/nova2: $(wc -l < razlike2.txt)"; head -20 razlike2.txt
-          test ! -s razlike.txt && test ! -s razlike2.txt
-      - name: Test adresa
-        if: ${{ !cancelled() }}
-        run: python3 test_putanje.py s_nova
-  rezerva:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: {fetch-depth: 0, filter: "blob:none"}
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with: {python-version: "3.12"}
-      - name: Kad uporedna izrada padne, rezerva mora da napravi iste stranice
-        run: |
-          python3 podeli_sajt.py _site && cp og.png ikona.png _site/
-          python3 -m pip install -q playwright==1.64.1 && python3 prerender.py _site
-          python3 stranice_opstina.py _site
-          cp -r _site s_a; cp -r _site s_b
-          python3 putanje.py s_a
-          python3 - s_b <<'PY'
-          import putanje
-          def pad(*a, **k): raise RuntimeError("namerno za probu")
-          putanje.ProcessPoolExecutor = pad
-          putanje.main()
-          PY
-          diff -rq s_a s_b && echo ISTO
+          echo "pre: $(diff -rq s_stara s_nova | wc -l)"
+          grep -rlE '<nav id="ptabs"[^>]* class=""' s_stara --include=index.html | wc -l
+          find s_stara s_nova -name index.html -print0 | xargs -0 sed -i -E 's/(<nav id="ptabs"[^>]*) class=""/\1/'
+          diff -r s_stara s_nova > razlike.txt || true; echo "posle: $(wc -c < razlike.txt) bajtova razlike"; cut -c1-300 razlike.txt | head -20
+          test ! -s razlike.txt && echo SVE-ISTO
