@@ -2587,7 +2587,7 @@ function bm27Search(){
   const oldPrvo=old.length&&grad(old[0].op,old[0].nsl)&&!(hits.length&&score(hits[0])<1);
   const MX=8,OX=Math.max(3,MX-hits.length);
   host.innerHTML=(!hits.length&&!old.length?`<p class="muted">${U("Nema takvog mesta. Pokušajte sa delom naziva ulice ili sela.","No such place. Try part of the street or village name.")}${ulOk?"":" "+U("(spisak ulica se još učitava)","(street list still loading)")}</p>`:"")
-    +(A=>oldPrvo?A[1]+A[0]:A[0]+A[1])([hits.slice(0,MX).map(m=>`<div class="gdehit"><div class="gdet"><b>${U("Biračko mesto","Polling station")} ${m.n}: ${esc(T(m.nm))}</b><br><a href="#predsednicki-opstina/${opSlug(m.op)}">${esc(T(OP[m.op].name))}</a>${m.r&&m.r.nsl?`, ${esc(T(m.r.nsl))}`:""}${seg(m.r)}</div>
+    +(A=>oldPrvo?A[1]+A[0]:A[0]+A[1])([hits.slice(0,MX).map(m=>`<div class="gdehit"><div class="gdet"><b>${U("Biračko mesto","Polling station")} ${m.n}: ${esc(T(m.nm))}</b><br><a href="#predsednicki-opstina/${opSlug(m.op)}">${esc(T(OP[m.op].name))}</a>${nas27(m)?`, ${esc(T(nas27(m)))}`:""}${seg(m.r)}</div>
       <div class="gder">${bmRez(m)}${m.x?`<span class="muted">${U("brojevi mesta u ovoj opštini su promenjeni od 25. 10.","station numbers in this municipality have changed since 25 Oct")}</span>`:m.ch?(m.r?`<b>${U("Promenjeno","Changed")}</b>: ${U("25. 10. je mesto","on 25 Oct station")} ${m.n} ${U("bilo","was")} ${esc(T(m.r.nm))}`:U("novo na spisku","new on the list")):`<span class="muted">${U("isti broj i naziv kao 25. 10.","same number and name as 25 Oct")}</span>`}</div></div>`).join("")
     +(hits.length>MX?`<p class="muted">${U(`Još ${N(hits.length-MX)}; dodajte grad ili ulicu da suzite pretragu.`,`${N(hits.length-MX)} more; add a town or street to narrow the search.`)}</p>`:""),
     (old.length?`<p style="margin-top:1rem"><b>${U("Brojevi mesta su ovde promenjeni","Station numbers have changed here")}</b>: ${U("ne znamo sigurno gde se 27. 12. glasalo za ovu ulicu ili selo. U oktobru je bilo:","we cannot say for certain where this street or village voted on 27 Dec. In October it was:")}</p>`+old.slice(0,OX).map(r=>`<div class="gdehit"><div class="gdet">${esc(T(OP[r.op].name))}${r.nsl?`, ${esc(T(r.nsl))}`:""}<br><span class="muted">25. 10: ${U("mesto","station")} ${r.n}, ${esc(T(r.nm))}</span>${seg(r)}</div></div>`).join("")+(old.length>OX?`<p class="muted">${U(`Još ${N(old.length-OX)}.`,`${N(old.length-OX)} more.`)}</p>`:""):"")]);
@@ -2681,19 +2681,27 @@ function predOpstine(){
   prSearchInit();if(h)predOpTable($("#prOpS"),true);
   $("#prLink").onclick=e=>shareLink(siteUrl("#predsednicki-opstine"),S("Predsednički izbori: rezultati po opštinama","Presidential election: results by municipality"),e.currentTarget);
 }
+// naselje mesta 27. 12: po istom broju iz oktobra, a gde su brojevi menjani samo ako sva oktobarska mesta istog naziva u opštini imaju isto naselje
+let NASN=null;
+function nas27(m){
+  if(m.r&&m.r.nsl)return m.r.nsl;
+  const k=(i,s)=>i+"|"+flat(s).replace(/[^a-z0-9]+/g," ").trim();
+  if(!NASN){NASN=new Map();for(const r of ROWS){const q=k(r.op,r.nm);NASN.set(q,!NASN.has(q)||NASN.get(q)===r.nsl?r.nsl||"":"")}}
+  return NASN.get(k(m.op,m.nm))||"";
+}
 // Sva biračka mesta jedne opštine sa rezultatom 27. 12. (na strani opštine)
 function predBmTable(box,i){
   const h=`<h3 style="margin-top:1.6rem">${U("Rezultati po biračkim mestima","Results by polling station")}</h3>`;
   if(PBM===null){box.innerHTML=h+`<p class="muted">${LAZY.pbm.need?U("Učitavaju se biračka mesta…","Loading polling stations…"):""}</p>`;loadLazy("pbm");return}
   if(!PBM){box.innerHTML=h+`<p class="muted">${U("Rezultati po biračkim mestima trenutno nisu dostupni.","Polling station results are currently unavailable.")}</p>`;return}
-  const sva=m27().filter(m=>m.op===i).map(m=>({id:m.n,nm:m.nm,x:pbmRow(i,m.n)})).sort((a,b)=>a.id-b.id),R=r=>r.x&&r.x.ok?r.x:null,rows=sva.filter(R),ne=sva.filter(r=>!R(r)); // neobrađena idu u sažet spisak ispod tabele
+  const sva=m27().filter(m=>m.op===i).map(m=>({id:m.n,nm:m.nm,nas:nas27(m),x:pbmRow(i,m.n)})).sort((a,b)=>a.id-b.id),R=r=>r.x&&r.x.ok?r.x:null,rows=sva.filter(R),ne=sva.filter(r=>!R(r)); // neobrađena idu u sažet spisak ispod tabele
   const K=PRED_REZ.kand.map((k,j)=>[k,j]).sort((a,b)=>b[0][1]-a[0][1]);
-  const cols=[{id:"n",label:U("Biračko mesto","Polling station"),ttl:true,get:r=>r.id,render:r=>`<b>${r.id}.</b> <span style="font-weight:400">${esc(T(r.nm))}</span>${r.x.los?`<br><span class="muted" style="font-size:.85rem">${losT()}</span>`:""}`},
+  const cols=[{id:"n",label:U("Biračko mesto","Polling station"),ttl:true,get:r=>r.id,render:r=>`<b>${r.id}.</b> <span style="font-weight:400">${esc(T(r.nm))}</span>${r.nas?`<br><span class="muted" style="font-size:.85rem">${esc(T(r.nas))}</span>`:""}${r.x.los?`<br><span class="muted" style="font-size:.85rem">${losT()}</span>`:""}`},
     ...K.map(([k,j])=>({id:"k"+j,label:k[0].split(" ").pop(),num:true,get:r=>R(r)?r.x.v[j]:null,render:r=>R(r)?`${P(r.x.v[j])}<br><span class="muted" style="font-size:.85rem">${N(r.x.g[j])}</span>`:"—"})),
     {id:"gl",label:U("Glasalo","Voted"),num:true,get:r=>R(r)?r.x.gl:null,render:r=>R(r)?N(r.x.gl):"—"},
     {id:"izl",label:U("Izlaznost","Turnout"),num:true,get:r=>R(r)&&r.x.up?r.x.gl/r.x.up:null,render:r=>R(r)&&r.x.up?P(r.x.gl/r.x.up):"—"},
     {id:"zap",label:U("Zapisnik","Record"),nosort:true,render:r=>r.x?zapLink(r.x.url):"—"}];
-  box.innerHTML=h+`<p class="note">${U(`Obrađeno ${N(rows.length)} od ${N(sva.length)} mesta u ovoj opštini.`,`${N(rows.length)} of ${N(sva.length)} stations in this municipality counted.`)} ${PBM.vreme!==PRED_REZ.vreme?pbmStanje()+" ":""}${U("Ispod udela je broj glasova. Zapisnik otvara skenirani dokument RIK-a.","The number of votes is below the share. “Record” opens RIK's scanned document.")}</p>${rows.length?`<div id="poBm27T"></div>`:""}${ne.length?`<details class="fold note"${rows.length?"":" open"}><summary><b>${U("Još nije obrađeno","Not counted yet")} (${N(ne.length)})</b></summary><p>${ne.map(r=>`${r.id}. ${esc(T(r.nm))}${r.x&&r.x.los?` (${U("brojevi u unosu RIK-a se ne slažu, čeka se ispravka","figures entered by RIK do not add up, awaiting correction")})`:""}${r.x&&r.x.url?` (${zapLink(r.x.url)})`:""}`).join(" · ")}</p></details>`:""}`;
+  box.innerHTML=h+`<p class="note">${U(`Obrađeno ${N(rows.length)} od ${N(sva.length)} mesta u ovoj opštini.`,`${N(rows.length)} of ${N(sva.length)} stations in this municipality counted.`)} ${PBM.vreme!==PRED_REZ.vreme?pbmStanje()+" ":""}${U("Ispod udela je broj glasova. Zapisnik otvara skenirani dokument RIK-a.","The number of votes is below the share. “Record” opens RIK's scanned document.")}</p>${rows.length?`<div id="poBm27T"></div>`:""}${ne.length?`<details class="fold note"${rows.length?"":" open"}><summary><b>${U("Još nije obrađeno","Not counted yet")} (${N(ne.length)})</b></summary><p>${ne.map(r=>`${r.id}. ${esc(T(r.nm))}${r.nas?`, ${esc(T(r.nas))}`:""}${r.x&&r.x.los?` (${U("brojevi u unosu RIK-a se ne slažu, čeka se ispravka","figures entered by RIK do not add up, awaiting correction")})`:""}${r.x&&r.x.url?` (${zapLink(r.x.url)})`:""}`).join(" · ")}</p></details>`:""}`;
   if(rows.length)dataTable($("#poBm27T",box),"pbm"+i,cols,rows,{csv:"predsednicki-"+opSlug(i),csvBasis:U("% listića u kutiji","% of ballots in the box"),sort:"n",dir:1,page:window.__pre?1e4:25,wide:true,norank:true});
 }
 // Strana opštine u predsedničkim izborima (#predsednicki-opstina/<slug>): klik na opštinu na mapi, linkovi iz tabela
