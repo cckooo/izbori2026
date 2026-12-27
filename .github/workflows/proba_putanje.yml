@@ -20,14 +20,15 @@ jobs:
           python3 stranice_opstina.py _site
           git show origin/main:putanje.py > putanje_stara.py
           cp -r _site s_stara; cp -r _site s_nova
-      - name: Nova (uporedo)
-        run: time python3 putanje.py s_nova
-      - name: Stara
-        run: time python3 putanje_stara.py s_stara
-      - name: Iste stranice (bez praznog class="" na skrivenom meniju ptabs)
+      - name: Nova i stara u isto vreme
         run: |
-          echo "pre: $(diff -rq s_stara s_nova | wc -l)"
-          grep -rlE '<nav id="ptabs"[^>]* class=""' s_stara --include=index.html | wc -l
+          python3 putanje.py s_nova & N=$!
+          python3 putanje_stara.py s_stara & S=$!
+          wait $N; wait $S
+      - name: Sve preostale razlike
+        run: |
           find s_stara s_nova -name index.html -print0 | xargs -0 sed -i -E 's/(<nav id="ptabs"[^>]*) class=""/\1/'
-          diff -r s_stara s_nova > razlike.txt || true; echo "posle: $(wc -c < razlike.txt) bajtova razlike"; cut -c1-300 razlike.txt | head -20
-          test ! -s razlike.txt && echo SVE-ISTO
+          diff -rq s_stara s_nova > razlike.txt || true
+          echo "SPISAK $(wc -l < razlike.txt)"; sed 's/^/SPISAK /' razlike.txt
+          for d in s_stara s_nova; do for u in liste liste/lat liste/en; do echo "SPISAK $d/$u $(grep -oE '<link rel="canonical" href="[^"]*"' $d/$u/index.html)"; done; done
+          grep -v -E '^Files s_stara/liste/(lat|en)/index.html and' razlike.txt && exit 1 || echo "SPISAK nema drugih razlika"
