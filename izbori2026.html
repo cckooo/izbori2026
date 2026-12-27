@@ -504,6 +504,9 @@ function predIzlaznost(){
    <p class="note">${U("Izvori","Sources")}: ${zadnji?`27. 12: ${IZLAZNOST.map(x=>/rik\.parlament/.test(x[2])?rik(x[2],`RIK ${x[0]}.00`):`${x[0]}.00 ${izlIzvor(x[2])}`).join(", ")}; `:""}25. 10: ${[["811175/druga",10],["811184/treca",12],["811193/cetvrta",14],["811262/peta",16],["811265/sesta",18]].map(([u,h])=>rik(`https://www.rik.parlament.gov.rs/vest/${u}-redovna-konferencija-za-medije-republicke-izborne-komisije.php`,`RIK ${h}.00`)).join(", ")}; 3. 4. 2022: ${U("podaci RIK-a koje su preneli","RIK figures reported by")} ${rik("https://www.slobodnaevropa.org/a/srbija-parlamentarni-predsednicki-lokalni-izbori/31777812.html","Radio Slobodna Evropa")} (10.00, 12.00, 16.00, 18.00) ${U("i","and")} ${rik("https://www.danas.rs/vesti/politika/izbori-2022-objavljeni-najnoviji-podaci-o-izlaznosti/","Danas")} (14.00), ${U("konačno","final")} ${rik("https://www.rik.parlament.gov.rs/vest/sr/317359/70-sednica-republicke-izborne-komisije.php",U("RIK, 70. sednica","RIK, 70th session"))}.</p>`;
   $("#prLink").onclick=e=>shareLink(siteUrl("#predsednicki-izlaznost"),S("Predsednički izbori: izlaznost i poređenje","Presidential election: turnout and comparison"),e.currentTarget);
 }
+// ko vodi: prvi kandidat samo ako ima više glasova od drugog; null kad je izjednačeno ili nema nijednog glasa (npr. Prizren i Gora: obrađeno, a niko nije glasao)
+const vodiK=r=>r.k[0].g>r.k[1].g?r.k[0]:null;
+const bezVodi=r=>r.k[0].g?U("izjednačeno","tied"):r.gl?U("nema glasova za kandidate","no votes for candidates"):U("niko nije glasao","nobody voted");
 // rezultat jedne opštine (indeks i) ili null dok nijedno mesto nije obrađeno; k = kandidati od prvog ka poslednjem, v = udeo u listićima u kutiji
 function predOp(i){
   const x=PRED_REZ&&PRED_REZ.o&&PRED_REZ.o[i];if(!x||!x[0])return null;
@@ -2538,7 +2541,7 @@ function prSearch(){
   const rik=`<p class="note"><a href="#predsednicki-mesta">${U("Rezultat biračkog mesta: pretraga po ulici ili nazivu →","Polling station result: search by street or name →")}</a></p>`;
   host.innerHTML=(L.length?L.slice(0,MX).map(([i,h])=>{const r=predOp(i),ns=[...h.nas],P3=PRED.o.find(x=>x[0]===i),bm=P3&&P3[2];
     return `<div class="gdehit"><div class="gdet"><a href="#predsednicki-opstina/${opSlug(i)}"><b>${esc(T(OP[i].name))}</b></a>${h.s===1?`<br><span class="muted">${U("Naselje","Settlement")}: ${esc(ns.slice(0,3).map(T).join("; "))}${ns.length>3?"…":""}</span>`:h.s===2?`<br><span class="muted">${U("ima biračko mesto tog naziva (podaci od 25. 10.)","has a polling station with that name (25 Oct data)")}</span>`:""}</div>
-      <div class="gder">${r?`${sw(r.k[0].L)}<b>${esc(r.k[0].prez)}</b> ${P(r.k[0].v)} · ${U("obrađeno","counted")} ${N(r.obr)}/${N(r.uk)}`:bm?`<span class="muted">${U("biračkih mesta","polling stations")}: ${N(bm)}</span>`:""}</div></div>`}).join("")+(L.length>MX?`<p class="muted">${U(`Još ${N(L.length-MX)}; dopunite pretragu.`,`${N(L.length-MX)} more; refine the search.`)}</p>`:"")
+      <div class="gder">${r?`${vodiK(r)?`${sw(r.k[0].L)}<b>${esc(r.k[0].prez)}</b> ${P(r.k[0].v)}`:bezVodi(r)} · ${U("obrađeno","counted")} ${N(r.obr)}/${N(r.uk)}`:bm?`<span class="muted">${U("biračkih mesta","polling stations")}: ${N(bm)}</span>`:""}</div></div>`}).join("")+(L.length>MX?`<p class="muted">${U(`Još ${N(L.length-MX)}; dopunite pretragu.`,`${N(L.length-MX)} more; refine the search.`)}</p>`:"")
     :`<p class="muted">${U("Nema pogodaka. Pokušajte sa nazivom opštine ili sela.","No matches. Try a municipality or village name.")}</p>`)+rik;
 }
 // „Gde glasam 27. decembra?“ (Mesta): zvanični spisak RIK-a (BM27, broj i naziv); ulice i naselja su iz oktobarskih odluka i vezuju se
@@ -2557,7 +2560,7 @@ function bmRez(m){
   if(!PRED_REZ||PBM===false)return "";if(!PBM)return LAZY.pbm.need?`<span class="muted">${U("rezultat se učitava…","loading result…")}</span><br>`:"";
   const x=pbmRow(m.op,m.n);
   if(!x||!x.ok)return `<b>${x&&x.los?U("Čeka se ispravka unosa RIK-a","Awaiting correction by RIK"):U("Još nije obrađeno","Not counted yet")}</b>${x&&x.url?" · "+zapLink(x.url):""}<br>`;
-  return `${x.k.map((k,j)=>`<span style="white-space:nowrap">${sw(k.L)}${j?esc(k.prez):`<b>${esc(k.prez)}</b>`} ${P(k.v)} (${N(k.g)})</span>`).join("<br>")}<br>${U("glasalo","voted")}: ${N(x.gl)}${x.up?` ${U("od","of")} ${N(x.up)} (${P(x.gl/x.up)})`:x.los?` (${losT()})`:""}${x.url?" · "+zapLink(x.url):""}<br>`;
+  return `${!x.k[0].g?`<b>${x.gl?U("Nema glasova za kandidate","No votes for candidates"):U("Niko nije glasao","Nobody voted")}</b>`:x.k.map((k,j)=>`<span style="white-space:nowrap">${sw(k.L)}${j||!vodiK(x)?esc(k.prez):`<b>${esc(k.prez)}</b>`} ${P(k.v)} (${N(k.g)})</span>`).join("<br>")}<br>${U("glasalo","voted")}: ${N(x.gl)}${x.up?` ${U("od","of")} ${N(x.up)} (${P(x.gl/x.up)})`:x.los?` (${losT()})`:""}${x.url?" · "+zapLink(x.url):""}<br>`;
 }
 const bm27Box=()=>`<div class="block gde"><h3>${U("Rezultati po biračkim mestima","Results by polling station")}</h3>
   <p class="note">${U("Upišite ulicu i grad, selo ili naziv biračkog mesta, npr. „Karađorđeva Čačak“, i vidite kako se tamo glasalo.","Type a street and town, a village or a polling station name, e.g. “Karađorđeva Čačak”, to see how it voted.")} <a href="#predsednicki-opstine">${U("Sva mesta po opštinama →","All stations by municipality →")}</a></p>
@@ -2602,7 +2605,8 @@ function predMapa(){
   const vals=new Map(),ck=/^c(\d)$/.exec(predMapMode),CL=ck?PCAND[+ck[1]][1]:-1; // c0..c2: udeo liste kandidata 25. 10.
   if(ck)OP.forEach((o,i)=>{const a=OP_AGG[i];if(a&&a.va)vals.set(i,{v:a.v[CL]/a.d,c:LISTS[CL].c,t:`${LISTS[CL].short} ${PL(a.v[CL]/a.d,CL)}`})});
   else if(rez)OP.forEach((o,i)=>{const r=predOp(i);if(!r)return;
-    const w=r.k[0],ob=r.obr<r.uk?` · ${U("obrađeno","counted")} ${N(r.obr)}/${N(r.uk)}`:"",sv=r.k.map(k=>`${k.prez} ${P(k.v)}`).join(", ")+ob;
+    const w=vodiK(r),ob=r.obr<r.uk?` · ${U("obrađeno","counted")} ${N(r.obr)}/${N(r.uk)}`:"",sv=(r.k[0].g?r.k.map(k=>`${k.prez} ${P(k.v)}`).join(", "):bezVodi(r))+ob;
+    if(predMapMode==="w"&&!w||rk&&!r.k[0].g){vals.set(i,{c:"var(--muted)",o:.45,nw:true,t:(r.k[0].g?bezVodi(r)+": ":"")+sv});return}
     vals.set(i,predMapMode==="w"?{c:LISTS[w.L].c,o:Math.min(1,.3+.7*Math.max(0,(w.v-r.k[1].v)/.6)),w:w.j,t:sv}
       :rk?{v:r.v[+rk[1]],c:LISTS[PRED_REZ.kand[+rk[1]][2]].c,t:sv}:{v:r.izl,c:"var(--accent)",t:`${U("izlaznost","turnout")} ${P(r.izl)}${ob}`})});
   else for(const [i,old,nov] of PRED.o){
@@ -2614,7 +2618,7 @@ function predMapa(){
   vals.mn=Math.min(...nums);vals.mx=Math.max(...nums);vals.dmx=Math.max(...nums.map(Math.abs),1);
   const nUn=PRED.o.filter(r=>r[2]==null).length,nSame=[...vals.values()].filter(v=>v.v==null).length;
   const legend=rez?(predMapMode==="w"
-      ?PRED_REZ.kand.map((k,j)=>[k,[...vals.values()].filter(v=>v.w===j).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).map(([k,n])=>`<span><span class="sw" style="background:${LISTS[k[2]].c}"></span>${esc(k[0])} (${N(n)})</span>`).join("")+`<span class="muted">${U("slabija boja = manja prednost","fainter colour = smaller lead")}</span>`
+      ?PRED_REZ.kand.map((k,j)=>[k,[...vals.values()].filter(v=>v.w===j).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).map(([k,n])=>`<span><span class="sw" style="background:${LISTS[k[2]].c}"></span>${esc(k[0])} (${N(n)})</span>`).join("")+`${[...vals.values()].some(v=>v.nw)?`<span><span class="sw" style="background:var(--muted);opacity:.6"></span>${U("bez glasova ili izjednačeno","no votes or tied")} (${N([...vals.values()].filter(v=>v.nw).length)})</span>`:""}<span class="muted">${U("slabija boja = manja prednost","fainter colour = smaller lead")}</span>`
       :nums.length?`<span>${P(vals.mn)}</span><span class="grad" style="background:linear-gradient(90deg,color-mix(in srgb,${rk?LISTS[PRED_REZ.kand[+rk[1]][2]].c:"var(--accent)"} 12%,transparent),${rk?LISTS[PRED_REZ.kand[+rk[1]][2]].c:"var(--accent)"})"></span><span>${P(vals.mx)}</span>`:"")
     :ck?`<span>${P(vals.mn)}</span><span class="grad" style="background:linear-gradient(90deg,color-mix(in srgb,${LISTS[CL].c} 12%,transparent),${LISTS[CL].c})"></span><span>${P(vals.mx)}</span>`
     :predMapMode==="d"
@@ -2662,10 +2666,9 @@ const zapLink=u=>u?`<a href="${u}" target="_blank" rel="noopener">${U("Zapisnik"
 // Rezultati kandidata po opštinama: kartica Opštine (sve opštine, po azbuci) i ispod mape (samo sa rezultatom)
 function predOpTable(box,sve){
   const R=new Map(OP.map((_,i)=>[i,predOp(i)]).filter(x=>x[1])),K=PRED_REZ.kand.map((k,j)=>[k,j]).sort((a,b)=>b[0][1]-a[0][1]),uk=i=>{const x=PRED.o.find(y=>y[0]===i);return x&&x[2]!=null?x[2]:null};
-  const jd=r=>r.k[0].g===r.k[1].g&&r.k[0].g>0; // izjednačeno
   const cols=[{id:"name",label:U("Opština","Municipality"),ttl:true,get:i=>flat(OP[i].name),render:i=>`<a href="#predsednicki-opstina/${opSlug(i)}">${esc(T(OP[i].name))}</a>`},
-    {id:"vodi",label:U("Vodi","Leader"),get:i=>R.has(i)?jd(R.get(i))?"":R.get(i).k[0].prez:null,render:i=>!R.has(i)?`<span class="muted">${U("još nema rezultata","no results yet")}</span>`:jd(R.get(i))?U("izjednačeno","tied"):!R.get(i).k[0].g?"—":`${sw(R.get(i).k[0].L)}${esc(R.get(i).k[0].prez)}`},
-    ...K.map(([k,j])=>({id:"k"+j,label:k[0].split(" ").pop(),num:true,get:i=>R.has(i)?R.get(i).v[j]:null,render:i=>R.has(i)?P(R.get(i).v[j]):"—"})),
+    {id:"vodi",label:U("Vodi","Leader"),get:i=>R.has(i)?vodiK(R.get(i))?R.get(i).k[0].prez:"":null,render:i=>!R.has(i)?`<span class="muted">${U("još nema rezultata","no results yet")}</span>`:!vodiK(R.get(i))?bezVodi(R.get(i)):`${sw(R.get(i).k[0].L)}${esc(R.get(i).k[0].prez)}`},
+    ...K.map(([k,j])=>({id:"k"+j,label:k[0].split(" ").pop(),num:true,get:i=>R.has(i)&&R.get(i).k[0].g?R.get(i).v[j]:null,render:i=>R.has(i)&&R.get(i).k[0].g?P(R.get(i).v[j]):"—"})),
     ...(REZ_SVE()?[{id:"izl",label:U("Izlaznost","Turnout"),num:true,get:i=>R.has(i)?R.get(i).izl:null,render:i=>R.has(i)?P(R.get(i).izl):"—"}]:[]),
     {id:"gl",label:U("Glasalo","Voted"),num:true,get:i=>R.has(i)?R.get(i).gl:null,render:i=>R.has(i)?N(R.get(i).gl):"—"},
     {id:"obr",label:U("Obrađeno mesta","Stations counted"),num:true,get:i=>R.has(i)?R.get(i).obr/R.get(i).uk:0,render:i=>R.has(i)?`${N(R.get(i).obr)}/${N(R.get(i).uk)}`:uk(i)!=null?`0/${N(uk(i))}`:"0"}];
@@ -2697,7 +2700,7 @@ function predBmTable(box,i){
   const sva=m27().filter(m=>m.op===i).map(m=>({id:m.n,nm:m.nm,nas:nas27(m),x:pbmRow(i,m.n)})).sort((a,b)=>a.id-b.id),R=r=>r.x&&r.x.ok?r.x:null,rows=sva.filter(R),ne=sva.filter(r=>!R(r)); // neobrađena idu u sažet spisak ispod tabele
   const K=PRED_REZ.kand.map((k,j)=>[k,j]).sort((a,b)=>b[0][1]-a[0][1]);
   const cols=[{id:"n",label:U("Biračko mesto","Polling station"),ttl:true,get:r=>r.id,render:r=>`<b>${r.id}.</b> <span style="font-weight:400">${esc(T(r.nm))}</span>${r.nas?`<br><span class="muted" style="font-size:.85rem">${esc(T(r.nas))}</span>`:""}${r.x.los?`<br><span class="muted" style="font-size:.85rem">${losT()}</span>`:""}`},
-    ...K.map(([k,j])=>({id:"k"+j,label:k[0].split(" ").pop(),num:true,get:r=>R(r)?r.x.v[j]:null,render:r=>R(r)?`${P(r.x.v[j])}<br><span class="muted" style="font-size:.85rem">${N(r.x.g[j])}</span>`:"—"})),
+    ...K.map(([k,j])=>({id:"k"+j,label:k[0].split(" ").pop(),num:true,get:r=>R(r)&&r.x.gl?r.x.v[j]:null,render:r=>R(r)?`${r.x.gl?P(r.x.v[j]):"—"}<br><span class="muted" style="font-size:.85rem">${N(r.x.g[j])}</span>`:"—"})),
     {id:"gl",label:U("Glasalo","Voted"),num:true,get:r=>R(r)?r.x.gl:null,render:r=>R(r)?N(r.x.gl):"—"},
     {id:"izl",label:U("Izlaznost","Turnout"),num:true,get:r=>R(r)&&r.x.up?r.x.gl/r.x.up:null,render:r=>R(r)&&r.x.up?P(r.x.gl/r.x.up):"—"},
     {id:"zap",label:U("Zapisnik","Record"),nosort:true,render:r=>r.x?zapLink(r.x.url):"—"}];
@@ -2719,7 +2722,7 @@ function predOpstina(i){
    <p>${r?(nov==null?U(`Biračka mesta: ${N(old)} na izborima 25. 10.; za 27. 12. broj još nije poznat.`,`Polling stations: ${N(old)} on 25 Oct; the number for 27 Dec is not yet known.`):U(`Biračka mesta: ${N(old)} na izborima 25. 10., ${N(nov)} za 27. 12. (${r[2]!=null?"prema odlukama opštinskih izbornih komisija, pročitanim sa skeniranih dokumenata":"prema spisku RIK-a"}).`,`Polling stations: ${N(old)} on 25 Oct, ${N(nov)} for 27 Dec (${r[2]!=null?"according to municipal election commission decisions, read from scanned documents":"according to RIK's list"}).`)):""} ${rz?"":U("Rezultati predsedničkih izbora biće ovde čim ih RIK objavi.","Presidential results will appear here as soon as RIK publishes them.")}</p>
    ${rz?`<h3>${esc(n)}: ${U("rezultati 27. decembra 2026.","results, 27 December 2026")}</h3>
     <p class="note">${U(`Obrađeno ${N(rz.obr)} od ${N(rz.uk)} biračkih mesta. Stanje: ${esc(fmtSnap(PRED_REZ.vreme))}. Privremeni, nezvanični prikaz prema podacima RIK-a.`,`${N(rz.obr)} of ${N(rz.uk)} polling stations counted. As of: ${esc(fmtSnap(PRED_REZ.vreme))}. Provisional, unofficial display based on RIK data.`)}</p>
-    <div class="tw"><table class="cards"><thead><tr><th>${U("Kandidat","Candidate")}</th><th class="num">${U("Glasova","Votes")}</th><th class="num">${U("Udeo","Share")}</th></tr></thead><tbody>${rz.k.map((k,j)=>`<tr><td class="ttl"><span class="rk">${j+1}.</span>${sw(k.L)}<b>${esc(k.ime)}</b></td><td class="num" data-l="${U("Glasova","Votes")}">${N(k.g)}</td><td class="num" data-l="${U("Udeo","Share")}">${P(k.v)}</td></tr>`).join("")}</tbody></table></div>
+    ${!rz.k[0].g?`<p><b>${rz.gl?U("Na obrađenim mestima nijedan kandidat nije dobio glas.","No candidate received a vote at the stations counted."):U("Prema podacima RIK-a, na obrađenim mestima niko nije glasao.","According to RIK, nobody voted at the stations counted.")}</b></p>`:`<div class="tw"><table class="cards"><thead><tr><th>${U("Kandidat","Candidate")}</th><th class="num">${U("Glasova","Votes")}</th><th class="num">${U("Udeo","Share")}</th></tr></thead><tbody>${rz.k.map((k,j)=>`<tr><td class="ttl"><span class="rk">${j+1}.</span>${sw(k.L)}<b>${esc(k.ime)}</b></td><td class="num" data-l="${U("Glasova","Votes")}">${N(k.g)}</td><td class="num" data-l="${U("Udeo","Share")}">${P(k.v)}</td></tr>`).join("")}</tbody></table></div>`}
     <p class="note">${U(`${rz.obr>=rz.uk?`Izlaznost ${P(rz.izl)} (${N(rz.gl)} od ${N(rz.up)})`:`Na obrađenim mestima glasalo je ${N(rz.gl)}`}; ${N(rz.va)} važećih i ${N(rz.nv)} nevažećih listića. Udeli su od listića u kutiji, kao na sajtu RIK-a.`,`${rz.obr>=rz.uk?`Turnout ${P(rz.izl)} (${N(rz.gl)} of ${N(rz.up)})`:`${N(rz.gl)} voted at the stations counted`}; ${N(rz.va)} valid and ${N(rz.nv)} invalid ballots. Shares are of ballots in the box, as on the RIK website.`)}</p>`:""}${PRED_REZ?`<div id="poBm27"></div>`:""}
    ${(()=>{if(!has22||!t22)return"";const sp=OP[i].name==="Иностранство"?1:/^Заводи/.test(OP[i].name)?2:0,where=sp===1?"u inostranstvu":sp===2?"u zavodima za izvršenje krivičnih sankcija":`u opštini ${esc(n)}`,whereEn=sp===1?"abroad":sp===2?"in correctional institutions":`in ${esc(n)}`;const o=v22.map((v,k)=>[k,v]).sort((x,y)=>y[1]-x[1]),w=o[0],p=o[1],vi=v22[5],po=v22[3];
      return `<p>${U(`Na predsedničkim izborima 2022. ${where} prvi je bio ${esc(T(k22[w[0]]))} sa ${P(w[1]/t22)} glasova (${N(w[1])}), a drugi ${esc(T(k22[p[0]]))} sa ${P(p[1]/t22)} (${N(p[1])}). Ukupno je bilo ${N(t22)} važećih glasova.`,`In the 2022 presidential election ${whereEn}, ${esc(T(k22[w[0]]))} came first with ${P(w[1]/t22)} of the vote (${N(w[1])}), followed by ${esc(T(k22[p[0]]))} with ${P(p[1]/t22)} (${N(p[1])}). There were ${N(t22)} valid votes in total.`)}</p>`})()}
