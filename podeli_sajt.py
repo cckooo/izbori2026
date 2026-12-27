@@ -125,6 +125,9 @@ for gv in [*SRC.parent.glob("google*.html"), SRC.with_name("llms.txt")]:  # potv
 gc = SRC.with_name("goatcounter.js")  # skripta za brojanje poseta, služi se sa našeg sajta
 if gc.exists():
     (OUT / gc.name).write_bytes(gc.read_bytes())
+pbm = SRC.with_name("rezultati_bm.json")  # predsednički rezultati po biračkim mestima (pred_bm.py)
+if pbm.exists():
+    (OUT / pbm.name).write_bytes(pbm.read_bytes())
 ino = SRC.with_name("mapa_inostranstvo.json")  # mapa sveta za Inostranstvo (inostranstvo.py), preuzima se kad se otvori
 if ino.exists():
     (OUT / "inostranstvo.json").write_bytes(ino.read_bytes())

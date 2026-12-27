@@ -21,7 +21,7 @@ Izbori su održani 27. 12. 2026. Preliminarni rezultati su na stranama ispod i o
 
 - [Ukupni rezultat](https://izbori26.rs/predsednicki/): glasovi i udeo svakog kandidata (Bogoljub Karić, Ivica Dačić, Radomir Saičić), izlaznost, važeći i nevažeći listići, broj obrađenih biračkih mesta i vreme preseka
 - [Mapa i tabela po opštinama](https://izbori26.rs/predsednicki/mapa/): ko vodi u svakoj opštini, udeo svakog kandidata, izlaznost i broj obrađenih mesta; tabela može da se preuzme kao CSV
-- [Rezultat za svaku od 191 opštine](https://izbori26.rs/predsednicki/opstine/), uključujući inostranstvo i zavode za izvršenje krivičnih sankcija: `/predsednicki/opstine/<opština>/`, npr. [Čačak](https://izbori26.rs/predsednicki/opstine/grad-cacak/)
+- [Rezultat za svaku od 191 opštine i svako biračko mesto](https://izbori26.rs/predsednicki/opstine/), sa izlaznošću po mestu i linkom ka zapisniku, uključujući inostranstvo i zavode za izvršenje krivičnih sankcija: `/predsednicki/opstine/<opština>/`, npr. [Čačak](https://izbori26.rs/predsednicki/opstine/grad-cacak/)
 - [Izlaznost](https://izbori26.rs/predsednicki/izlaznost/): izlaznost po satima 27. 12. 2026, čim je RIK objavi, pored izlaznosti u isto vreme 25. 10. 2026. i 3. 4. 2022.
 - [Poređenje sa 25. oktobrom](https://izbori26.rs/predsednicki/poredjenje/): rezultat kandidata pored liste iz oktobra koja mu odgovara, po opštinama
 

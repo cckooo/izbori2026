@@ -57,6 +57,8 @@ jobs:
         run: python odluke_rik.py || echo "Odluke OIK nisu osvežene"
       - name: Predsednički rezultati (ako provera ne prođe, ostaju prethodni podaci; upozorenje u pregledu pokretanja)
         run: python pred_rezultati.py || echo "::warning::Predsednički rezultati nisu osveženi, vidi ispis ovog koraka"
+      - name: Predsednički rezultati po biračkim mestima (ako ne uspe, ostaju prethodni)
+        run: python pred_bm.py || echo "::warning::Rezultati po biračkim mestima nisu osveženi, vidi ispis ovog koraka"
       - name: Ima li promena i da li lanac ide dalje
         id: stanje
         run: |
@@ -64,10 +66,11 @@ jobs:
           import json, os, re, subprocess
           from datetime import datetime, timezone
           r = json.loads(re.search(r"^let PRED_REZ=(.*);\r?$", open("izbori2026.html", encoding="utf-8").read(), re.M).group(1))
-          promena = subprocess.run(["git", "diff", "--quiet", "izbori2026.html"]).returncode != 0
+          promena = subprocess.run(["git", "diff", "--quiet", "izbori2026.html", "rezultati_bm.json"]).returncode != 0
           sad = datetime.now(timezone.utc)
           kraj = datetime(2026, 12, 29, 23, tzinfo=timezone.utc)  # ponoć 29/30. 12: lanac tada staje i ako nije sve uneto
-          sve = bool(r) and r["bm"][0] >= r["bm"][1]
+          bm = json.load(open("rezultati_bm.json", encoding="utf-8"))["bm"]
+          sve = bool(r) and r["bm"][0] >= r["bm"][1] and bm[0] >= 0.99 * bm[1]  # po mestima: RIK-ov CSV može malo da kasni, a neka mesta čekaju ispravku
           print("objavi=" + ("da" if promena or os.environ["LANAC"] != "true" or os.environ["PONOVO"] == "true" else "ne"))
           print("nastavi=" + ("da" if os.environ["LANAC"] == "true" and not sve and sad < kraj else "ne"))
           # izborna noć (27. 12. u 19:45 do 28. 12. u 6 h, po našem vremenu) na minut, inače na 8 minuta
@@ -76,10 +79,10 @@ jobs:
           EOF
       - name: Sačuvaj promenu u repozitorijumu
         run: |
-          if git diff --quiet izbori2026.html odluke_rik.json; then echo "Nema promena"; exit 0; fi
+          if git diff --quiet izbori2026.html odluke_rik.json rezultati_bm.json; then echo "Nema promena"; exit 0; fi
           git config user.name "izbori-bot"
           git config user.email "izbori-bot@users.noreply.github.com"
-          git add izbori2026.html zapisnici_putanje.json odluke_rik.json
+          git add izbori2026.html zapisnici_putanje.json odluke_rik.json rezultati_bm.json
           git commit -m "Rezultati: $(TZ=Europe/Belgrade date '+%Y-%m-%d %H:%M')"
           git pull --rebase -q && git push
       - name: Pripremi sajt
