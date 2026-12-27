@@ -19,10 +19,12 @@ import functools
 import html as H
 import http.server
 import json
+import multiprocessing
 import re
 import sys
 import threading
 import time
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -107,8 +109,67 @@ def out_path(route_href):
     return SITE / p / "index.html" if p else SITE / "index.html"
 
 
-def main():
+def obradi(lang, port, base):
+    """Sve strane na jednom pismu, u svom pregledaču. Početnu (/) ne piše, nego vraća njen sadržaj: druga pisma u isto vreme učitavaju index.html."""
     from playwright.sync_api import sync_playwright
+    written, empty, pocetna = [], [], None
+    with sync_playwright() as p:
+        try:
+            b = p.chromium.launch(channel="chrome")
+        except Exception:
+            b = p.chromium.launch()
+        pg = b.new_page(viewport={"width": 390, "height": 844})
+        errs, pend = [], [0]
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.on("request", lambda r: pend.__setitem__(0, pend[0] + 1))
+        pg.on("requestfinished", lambda r: pend.__setitem__(0, pend[0] - 1))
+        pg.on("requestfailed", lambda r: pend.__setitem__(0, pend[0] - 1))
+        pg.goto(f"http://127.0.0.1:{port}/index.html")
+        pg.wait_for_function("document.querySelectorAll('#pocetna .izc').length>0", timeout=60000)
+        pg.evaluate("window.__pre=1")  # statične stranice ispisuju sva mesta 2022 (bez stranica u tabeli)
+        routes = pg.evaluate(JS_ROUTES)
+        pg.evaluate(f"setScript('{lang}')")
+        for r in routes:
+            pg.evaluate("r=>show(r)", r)
+            quiet = 0
+            for _ in range(100):  # sačekaj preuzimanja (mapa.json, prethodni.json…) i iscrtavanje
+                pg.wait_for_timeout(40)
+                quiet = quiet + 1 if pend[0] <= 0 else 0
+                if quiet >= 2:
+                    break
+            d = pg.evaluate(JS_GRAB)
+            if d["text"] < 40:
+                empty.append((lang, r))
+            href = pg.evaluate("([r,s])=>hrefOf(r,s)", [r, lang])
+            if r == "pocetna" and lang == "cyr":  # / ostaje index.html iz prerender.py, samo dobija hreflang (upisi_pocetnu)
+                pocetna = d
+            else:
+                f = out_path(href)
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(compose(base, d, lang, r, d["canon"]), encoding="utf-8", newline="")
+            written.append((r, lang, href, d["canon"]))
+        b.close()
+        if errs:
+            raise RuntimeError(errs[0])
+    return written, empty, len(routes), pocetna
+
+
+def upisi_pocetnu(d):
+    idx = (SITE / "index.html").read_text(encoding="utf-8")
+    alts = "".join(f'<link rel="alternate" hreflang="{a["h"]}" href="{H.escape(a["u"], quote=True)}">' for a in d["alts"])
+    idx = re.sub(r'<link rel="alternate" hreflang="[^"]*" href="[^"]*">', "", idx)
+    idx = re.sub(r'<script type="application/ld\+json">.*?</script>\n?', "", idx, flags=re.S)  # Dataset je na /parlamentarni/, Event na /predsednicki/
+    ws = {"@context": "https://schema.org", "@type": "WebSite", "name": "izbori26.rs", "url": BASE + "/", "inLanguage": ["sr-Cyrl", "sr-Latn", "en"]}
+    idx = idx.replace('<meta property="og:type"', '<script type="application/ld+json">' + json.dumps(ws, ensure_ascii=False) + '</script>\n<meta property="og:type"', 1)
+    for pat, key in ((r'(<meta name="description" content=")[^"]*(")', "desc"), (r'(<meta property="og:title" content=")[^"]*(")', "title"),
+                     (r'(<meta property="og:description" content=")[^"]*(")', "ogd"), (r'(<meta name="twitter:title" content=")[^"]*(")', "title"),
+                     (r'(<meta name="twitter:description" content=")[^"]*(")', "ogd")):
+        idx = set_attr(idx, pat, d[key], pat[:40])  # ćirilica je podrazumevana: naslov i opis na istom pismu
+    idx = idx.replace('<link rel="canonical" href="https://izbori26.rs/">', '<link rel="canonical" href="https://izbori26.rs/">' + alts, 1)
+    (SITE / "index.html").write_text(idx, encoding="utf-8", newline="")
+
+
+def main():
     base = shell_base()
 
     class Tih(http.server.SimpleHTTPRequestHandler):
@@ -116,62 +177,20 @@ def main():
             pass
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Tih, directory=str(SITE)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    written, empty, t0 = [], [], time.time()
+    t0, port, pisma = time.time(), srv.server_address[1], [x[0] for x in LANGS]
     try:
-        with sync_playwright() as p:
-            try:
-                b = p.chromium.launch(channel="chrome")
-            except Exception:
-                b = p.chromium.launch()
-            pg = b.new_page(viewport={"width": 390, "height": 844})
-            errs, pend = [], [0]
-            pg.on("pageerror", lambda e: errs.append(str(e)))
-            pg.on("request", lambda r: pend.__setitem__(0, pend[0] + 1))
-            pg.on("requestfinished", lambda r: pend.__setitem__(0, pend[0] - 1))
-            pg.on("requestfailed", lambda r: pend.__setitem__(0, pend[0] - 1))
-            pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/index.html")
-            pg.wait_for_function("document.querySelectorAll('#pocetna .izc').length>0", timeout=60000)
-            pg.evaluate("window.__pre=1")  # statične stranice ispisuju sva mesta 2022 (bez stranica u tabeli)
-            routes = pg.evaluate(JS_ROUTES)
-            for lang, _, _ in LANGS:
-                pg.evaluate(f"setScript('{lang}')")
-                for r in routes:
-                    pg.evaluate("r=>show(r)", r)
-                    quiet = 0
-                    for _ in range(100):  # sačekaj preuzimanja (mapa.json, prethodni.json…) i iscrtavanje
-                        pg.wait_for_timeout(40)
-                        quiet = quiet + 1 if pend[0] <= 0 else 0
-                        if quiet >= 2:
-                            break
-                    d = pg.evaluate(JS_GRAB)
-                    if d["text"] < 40:
-                        empty.append((lang, r))
-                    href = pg.evaluate("([r,s])=>hrefOf(r,s)", [r, lang])
-                    h = compose(base, d, lang, r, d["canon"])
-                    f = out_path(href)
-                    if r == "pocetna" and lang == "cyr":  # / ostaje index.html iz prerender.py, samo dobija hreflang
-                        f = None
-                        idx = (SITE / "index.html").read_text(encoding="utf-8")
-                        alts = "".join(f'<link rel="alternate" hreflang="{a["h"]}" href="{H.escape(a["u"], quote=True)}">' for a in d["alts"])
-                        idx = re.sub(r'<link rel="alternate" hreflang="[^"]*" href="[^"]*">', "", idx)
-                        idx = re.sub(r'<script type="application/ld\+json">.*?</script>\n?', "", idx, flags=re.S)  # Dataset je na /parlamentarni/, Event na /predsednicki/
-                        ws = {"@context": "https://schema.org", "@type": "WebSite", "name": "izbori26.rs", "url": BASE + "/", "inLanguage": ["sr-Cyrl", "sr-Latn", "en"]}
-                        idx = idx.replace('<meta property="og:type"', '<script type="application/ld+json">' + json.dumps(ws, ensure_ascii=False) + '</script>\n<meta property="og:type"', 1)
-                        for pat, key in ((r'(<meta name="description" content=")[^"]*(")', "desc"), (r'(<meta property="og:title" content=")[^"]*(")', "title"),
-                                         (r'(<meta property="og:description" content=")[^"]*(")', "ogd"), (r'(<meta name="twitter:title" content=")[^"]*(")', "title"),
-                                         (r'(<meta name="twitter:description" content=")[^"]*(")', "ogd")):
-                            idx = set_attr(idx, pat, d[key], pat[:40])  # ćirilica je podrazumevana: naslov i opis na istom pismu
-                        idx = idx.replace('<link rel="canonical" href="https://izbori26.rs/">', '<link rel="canonical" href="https://izbori26.rs/">' + alts, 1)
-                        (SITE / "index.html").write_text(idx, encoding="utf-8", newline="")
-                    if f:
-                        f.parent.mkdir(parents=True, exist_ok=True)
-                        f.write_text(h, encoding="utf-8", newline="")
-                    written.append((r, lang, href, d["canon"]))
-            b.close()
-            if errs:
-                raise RuntimeError(errs[0])
+        try:  # sva tri pisma u isto vreme, svako u svom procesu i pregledaču
+            with ProcessPoolExecutor(len(pisma), mp_context=multiprocessing.get_context("spawn")) as ex:
+                delovi = list(ex.map(obradi, pisma, [port] * len(pisma), [base] * len(pisma)))
+        except Exception as e:  # npr. nestane memorije: jedno po jedno, kao ranije (sporije); prava greška stranice i tu prekida objavu
+            print("UPOZORENJE: uporedna izrada nije uspela, ide jedno po jedno pismo:", str(e)[:300], file=sys.stderr)
+            delovi = [obradi(x, port, base) for x in pisma]
     finally:
         srv.shutdown()
+    written = [w for d in delovi for w in d[0]]
+    empty = [w for d in delovi for w in d[1]]
+    ruta = delovi[0][2]
+    upisi_pocetnu(delovi[0][3])
     # 404.html (GitHub Pages): obična stranica sa vezama, bez aplikacije
     nf = re.sub(r"<script[^>]*src=[^>]*></script>\n?", "", base)
     nf = re.sub(r'<link rel="preload"[^>]*>', "", nf)
@@ -200,7 +219,7 @@ def main():
             add.append(f"<url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n")
     sm = sm.replace("</urlset>", "".join(add) + "</urlset>")
     (SITE / "sitemap.xml").write_text(sm, encoding="utf-8")
-    print(f"Adrese: {len(written)} stranica ({len(routes)} ruta × 3 pisma) za {time.time() - t0:.0f} s, u sitemap dodato {len(add)}")
+    print(f"Adrese: {len(written)} stranica ({ruta} ruta × 3 pisma) za {time.time() - t0:.0f} s, u sitemap dodato {len(add)}")
     if empty:
         print("UPOZORENJE: prazan sadržaj:", empty[:10], "…" if len(empty) > 10 else "", file=sys.stderr)
 
