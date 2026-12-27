@@ -55,10 +55,8 @@ jobs:
       - name: Nova rešenja OIK o poništenju i prigovorima (ako ne uspe, osvežavanje ide dalje)
         if: env.LANAC != 'true'
         run: python odluke_rik.py || echo "Odluke OIK nisu osvežene"
-      - name: Predsednički rezultati (ako provera ne prođe, ostaju prethodni podaci; upozorenje u pregledu pokretanja)
-        run: python pred_rezultati.py || echo "::warning::Predsednički rezultati nisu osveženi, vidi ispis ovog koraka"
-      - name: Predsednički rezultati po biračkim mestima (ako ne uspe, ostaju prethodni)
-        run: python pred_bm.py || echo "::warning::Rezultati po biračkim mestima nisu osveženi, vidi ispis ovog koraka"
+      - name: Predsednički rezultati (CSV po mestima i zbirovi iz njega; ako ne uspe, ukupno i opštine iz API-ja; ako ni to, ostaju prethodni)
+        run: python pred_bm.py || python pred_rezultati.py || echo "::warning::Predsednički rezultati nisu osveženi, vidi ispis ovog koraka"
       - name: Ima li promena i da li lanac ide dalje
         id: stanje
         run: |

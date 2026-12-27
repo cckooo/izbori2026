@@ -379,9 +379,9 @@ td.nas details[open] summary{display:none}
     </nav>
     <nav id="ptabs" role="tablist" aria-label="Predsednički izbori" hidden>
       <button role="tab" data-tab="predsednicki">Pregled</button>
-      <button role="tab" data-tab="predsednicki-opstine">Opštine</button>
-      <button role="tab" data-tab="predsednicki-mesta">Mesta</button>
       <button role="tab" data-tab="predsednicki-mapa">Mapa</button>
+      <button role="tab" data-tab="predsednicki-opstine">Opštine</button>
+      <button role="tab" data-tab="predsednicki-mesta">Biračka mesta</button>
       <button role="tab" data-tab="predsednicki-izlaznost">Izlaznost</button>
       <button role="tab" data-tab="predsednicki-poredjenje">Sa 25. 10.</button>
       <button role="tab" data-tab="predsednicki-p2022" hidden>Sa 2022.</button>
@@ -2506,7 +2506,7 @@ function viewMetodologija(){
 // Poređenje sa predsedničkim izborima 2022.: kartica se pojavljuje tek kad postoji const PRED2022 (pred22.py); prikaz je viewPred2022(el)
 const HAS2022=typeof PRED2022!=="undefined";
 let P22BM=typeof PRED2022BM!=="undefined"?PRED2022BM:undefined; // po biračkim mestima (2022); null = stiže iz pred2022_bm.json (LAZY)
-const PSUB=[["osnovno","Pregled","Overview"],["opstine","Opštine","Municipalities"],["mesta","Mesta","Stations"],["mapa","Mapa","Map"],["izlaznost","Izlaznost","Turnout"],["poredjenje","Sa 25. 10.","Vs. 25 Oct"],["p2022","Sa 2022.","Vs. 2022"]];
+const PSUB=[["osnovno","Pregled","Overview"],["mapa","Mapa","Map"],["opstine","Opštine","Municipalities"],["mesta","Biračka mesta","Polling stations"],["izlaznost","Izlaznost","Turnout"],["poredjenje","Sa 25. 10.","Vs. 25 Oct"],["p2022","Sa 2022.","Vs. 2022"]];
 const PSUB_ON=()=>PSUB.filter(x=>x[0]!=="p2022"||HAS2022);
 const predSub=()=>state.psub==="opstina"&&state.pop!=null?"opstina":PSUB_ON().some(x=>x[0]===state.psub)?state.psub:"osnovno"; // izabrani deo predsedničke strane
 const predKey=sub=>sub==="osnovno"?"predsednicki":"predsednicki-"+sub; // adresa (hash) i data-tab dugmeta u #ptabs
@@ -2557,7 +2557,7 @@ function bmRez(m){
   if(!PRED_REZ||PBM===false)return "";if(!PBM)return LAZY.pbm.need?`<span class="muted">${U("rezultat se učitava…","loading result…")}</span><br>`:"";
   const x=pbmRow(m.op,m.n);
   if(!x||!x.ok)return `<b>${x&&x.los?U("Čeka se ispravka unosa RIK-a","Awaiting correction by RIK"):U("Još nije obrađeno","Not counted yet")}</b>${x&&x.url?" · "+zapLink(x.url):""}<br>`;
-  return `${x.k.map((k,j)=>`<span style="white-space:nowrap">${sw(k.L)}${j?esc(k.prez):`<b>${esc(k.prez)}</b>`} ${P(k.v)} (${N(k.g)})</span>`).join("<br>")}<br>${U("glasalo","voted")}: ${N(x.gl)}${x.up?` ${U("od","of")} ${N(x.up)} (${P(x.gl/x.up)})`:""}${x.url?" · "+zapLink(x.url):""}<br>`;
+  return `${x.k.map((k,j)=>`<span style="white-space:nowrap">${sw(k.L)}${j?esc(k.prez):`<b>${esc(k.prez)}</b>`} ${P(k.v)} (${N(k.g)})</span>`).join("<br>")}<br>${U("glasalo","voted")}: ${N(x.gl)}${x.up?` ${U("od","of")} ${N(x.up)} (${P(x.gl/x.up)})`:x.los?` (${losT()})`:""}${x.url?" · "+zapLink(x.url):""}<br>`;
 }
 const bm27Box=()=>`<div class="block gde"><h3>${U("Rezultati po biračkim mestima","Results by polling station")}</h3>
   <p class="note">${U("Upišite ulicu i grad, selo ili naziv biračkog mesta, npr. „Karađorđeva Čačak“, i vidite kako se tamo glasalo.","Type a street and town, a village or a polling station name, e.g. “Karađorđeva Čačak”, to see how it voted.")} <a href="#predsednicki-opstine">${U("Sva mesta po opštinama →","All stations by municipality →")}</a></p>
@@ -2654,16 +2654,17 @@ function pbmRow(i,n){
   const url=x[8]?encodeURI(RIK_BASE+x[8]):"";
   if(x[1]==null)return {ok:false,los:!!x[9],url};
   const d=x[3]+x[4]||1,g=x.slice(5,8);
-  return {ok:true,up:x[1],gl:x[2],va:x[3],nv:x[4],g,v:g.map(y=>y/d),url,k:PRED_REZ.kand.map((k,j)=>({j,prez:k[0].split(" ").pop(),L:k[2],g:g[j],v:g[j]/d})).sort((a,b)=>b.g-a.g)};
+  return {ok:true,los:!!x[9],up:x[9]?0:x[1],gl:x[2],va:x[3],nv:x[4],g,v:g.map(y=>y/d),url,k:PRED_REZ.kand.map((k,j)=>({j,prez:k[0].split(" ").pop(),L:k[2],g:g[j],v:g[j]/d})).sort((a,b)=>b.g-a.g)};
 }
 const pbmStanje=()=>U(`Stanje po biračkim mestima: ${esc(fmtSnap(PBM.vreme))}, obrađeno ${N(PBM.bm[0])} od ${N(PBM.bm[1])}.`,`Polling station data as of ${esc(fmtSnap(PBM.vreme))}, ${N(PBM.bm[0])} of ${N(PBM.bm[1])} counted.`);
+const losT=()=>U("broj glasalih kod RIK-a se ne slaže sa brojem listića","RIK's number of voters does not match the number of ballots");
 const zapLink=u=>u?`<a href="${u}" target="_blank" rel="noopener">${U("Zapisnik","Record")}</a>`:"—";
 // Rezultati kandidata po opštinama: kartica Opštine (sve opštine, po azbuci) i ispod mape (samo sa rezultatom)
 function predOpTable(box,sve){
   const R=new Map(OP.map((_,i)=>[i,predOp(i)]).filter(x=>x[1])),K=PRED_REZ.kand.map((k,j)=>[k,j]).sort((a,b)=>b[0][1]-a[0][1]),uk=i=>{const x=PRED.o.find(y=>y[0]===i);return x&&x[2]!=null?x[2]:null};
-  const jd=r=>r.k[0].g===r.k[1].g; // izjednačeno
+  const jd=r=>r.k[0].g===r.k[1].g&&r.k[0].g>0; // izjednačeno
   const cols=[{id:"name",label:U("Opština","Municipality"),ttl:true,get:i=>flat(OP[i].name),render:i=>`<a href="#predsednicki-opstina/${opSlug(i)}">${esc(T(OP[i].name))}</a>`},
-    {id:"vodi",label:U("Vodi","Leader"),get:i=>R.has(i)?jd(R.get(i))?"":R.get(i).k[0].prez:null,render:i=>!R.has(i)?`<span class="muted">${U("još nema rezultata","no results yet")}</span>`:jd(R.get(i))?U("izjednačeno","tied"):`${sw(R.get(i).k[0].L)}${esc(R.get(i).k[0].prez)}`},
+    {id:"vodi",label:U("Vodi","Leader"),get:i=>R.has(i)?jd(R.get(i))?"":R.get(i).k[0].prez:null,render:i=>!R.has(i)?`<span class="muted">${U("još nema rezultata","no results yet")}</span>`:jd(R.get(i))?U("izjednačeno","tied"):!R.get(i).k[0].g?"—":`${sw(R.get(i).k[0].L)}${esc(R.get(i).k[0].prez)}`},
     ...K.map(([k,j])=>({id:"k"+j,label:k[0].split(" ").pop(),num:true,get:i=>R.has(i)?R.get(i).v[j]:null,render:i=>R.has(i)?P(R.get(i).v[j]):"—"})),
     ...(REZ_SVE()?[{id:"izl",label:U("Izlaznost","Turnout"),num:true,get:i=>R.has(i)?R.get(i).izl:null,render:i=>R.has(i)?P(R.get(i).izl):"—"}]:[]),
     {id:"gl",label:U("Glasalo","Voted"),num:true,get:i=>R.has(i)?R.get(i).gl:null,render:i=>R.has(i)?N(R.get(i).gl):"—"},
@@ -2687,18 +2688,18 @@ function predBmTable(box,i){
   if(!PBM){box.innerHTML=h+`<p class="muted">${U("Rezultati po biračkim mestima trenutno nisu dostupni.","Polling station results are currently unavailable.")}</p>`;return}
   const sva=m27().filter(m=>m.op===i).map(m=>({id:m.n,nm:m.nm,x:pbmRow(i,m.n)})).sort((a,b)=>a.id-b.id),R=r=>r.x&&r.x.ok?r.x:null,rows=sva.filter(R),ne=sva.filter(r=>!R(r)); // neobrađena idu u sažet spisak ispod tabele
   const K=PRED_REZ.kand.map((k,j)=>[k,j]).sort((a,b)=>b[0][1]-a[0][1]);
-  const cols=[{id:"n",label:U("Biračko mesto","Polling station"),ttl:true,get:r=>r.id,render:r=>`<b>${r.id}.</b> <span style="font-weight:400">${esc(T(r.nm))}</span>`},
+  const cols=[{id:"n",label:U("Biračko mesto","Polling station"),ttl:true,get:r=>r.id,render:r=>`<b>${r.id}.</b> <span style="font-weight:400">${esc(T(r.nm))}</span>${r.x.los?`<br><span class="muted" style="font-size:.85rem">${losT()}</span>`:""}`},
     ...K.map(([k,j])=>({id:"k"+j,label:k[0].split(" ").pop(),num:true,get:r=>R(r)?r.x.v[j]:null,render:r=>R(r)?`${P(r.x.v[j])}<br><span class="muted" style="font-size:.85rem">${N(r.x.g[j])}</span>`:"—"})),
     {id:"gl",label:U("Glasalo","Voted"),num:true,get:r=>R(r)?r.x.gl:null,render:r=>R(r)?N(r.x.gl):"—"},
     {id:"izl",label:U("Izlaznost","Turnout"),num:true,get:r=>R(r)&&r.x.up?r.x.gl/r.x.up:null,render:r=>R(r)&&r.x.up?P(r.x.gl/r.x.up):"—"},
     {id:"zap",label:U("Zapisnik","Record"),nosort:true,render:r=>r.x?zapLink(r.x.url):"—"}];
-  box.innerHTML=h+`<p class="note">${U(`Obrađeno ${N(rows.length)} od ${N(sva.length)} mesta u ovoj opštini.`,`${N(rows.length)} of ${N(sva.length)} stations in this municipality counted.`)} ${pbmStanje()} ${U("Ispod udela je broj glasova. Zapisnik otvara skenirani dokument RIK-a.","The number of votes is below the share. “Record” opens RIK's scanned document.")}</p>${rows.length?`<div id="poBm27T"></div>`:""}${ne.length?`<details class="fold note"${rows.length?"":" open"}><summary><b>${U("Još nije obrađeno","Not counted yet")} (${N(ne.length)})</b></summary><p>${ne.map(r=>`${r.id}. ${esc(T(r.nm))}${r.x&&r.x.los?` (${U("brojevi u unosu RIK-a se ne slažu, čeka se ispravka","figures entered by RIK do not add up, awaiting correction")})`:""}${r.x&&r.x.url?` (${zapLink(r.x.url)})`:""}`).join(" · ")}</p></details>`:""}`;
+  box.innerHTML=h+`<p class="note">${U(`Obrađeno ${N(rows.length)} od ${N(sva.length)} mesta u ovoj opštini.`,`${N(rows.length)} of ${N(sva.length)} stations in this municipality counted.`)} ${PBM.vreme!==PRED_REZ.vreme?pbmStanje()+" ":""}${U("Ispod udela je broj glasova. Zapisnik otvara skenirani dokument RIK-a.","The number of votes is below the share. “Record” opens RIK's scanned document.")}</p>${rows.length?`<div id="poBm27T"></div>`:""}${ne.length?`<details class="fold note"${rows.length?"":" open"}><summary><b>${U("Još nije obrađeno","Not counted yet")} (${N(ne.length)})</b></summary><p>${ne.map(r=>`${r.id}. ${esc(T(r.nm))}${r.x&&r.x.los?` (${U("brojevi u unosu RIK-a se ne slažu, čeka se ispravka","figures entered by RIK do not add up, awaiting correction")})`:""}${r.x&&r.x.url?` (${zapLink(r.x.url)})`:""}`).join(" · ")}</p></details>`:""}`;
   if(rows.length)dataTable($("#poBm27T",box),"pbm"+i,cols,rows,{csv:"predsednicki-"+opSlug(i),csvBasis:U("% listića u kutiji","% of ballots in the box"),sort:"n",dir:1,page:window.__pre?1e4:25,wide:true,norank:true});
 }
 // Strana opštine u predsedničkim izborima (#predsednicki-opstina/<slug>): klik na opštinu na mapi, linkovi iz tabela
 function predOpstina(i){
   const host=$("#predsednicki"),slug=opSlug(i),n=T(OP[i].name),rz=predOp(i);
-  const r=PRED.o.find(x=>x[0]===i),old=r?r[1]:null,nov=r?r[2]:null;
+  const r=PRED.o.find(x=>x[0]===i),old=r?r[1]:null,nov=r?r[2]!=null?r[2]:rz?rz.uk:m27().filter(m=>m.op===i).length||null:null; // bez pročitane odluke: broj mesta sa spiska RIK-a
   const has22=typeof PRED2022!=="undefined"&&PRED2022.o[i],k22=has22?PRED2022.k:[],v22=has22?PRED2022.o[i]:[],t22=v22.reduce((a,b)=>a+b,0);
   const a=OP_AGG[i],lst25=a&&a.va?`<div class="tw"><table class="cards"><thead><tr><th>${U("Kandidat","Candidate")}</th><th>${U("Lista 25. 10.","List, 25 Oct")}</th><th class="num">${U("Udeo liste 25. 10.","List share, 25 Oct")}</th></tr></thead><tbody>${
     [["Bogoljub Karić",10],["Ivica Dačić",1],["Radomir Saičić",2]].map(([ime,L],k)=>`<tr><td class="ttl"><span class="rk">${k+1}.</span><b>${esc(ime)}</b></td><td data-l="${U("Lista 25. 10.","List, 25 Oct")}">${sw(L)}${esc(LISTS[L].short)}</td><td class="num" data-l="${U("Udeo liste 25. 10.","List share, 25 Oct")}">${P(a.v[L]/a.d)}</td></tr>`).join("")}</tbody></table></div>`:"";
@@ -2706,9 +2707,9 @@ function predOpstina(i){
     v22.map((v,k)=>[k,v]).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td class="ttl"><b>${esc(T(k22[k]))}</b></td><td class="num" data-l="${U("Glasova","Votes")}">${N(v)}</td><td class="num" data-l="${U("Udeo","Share")}">${P(t22?v/t22:0)}</td></tr>`).join("")}</tbody></table></div>
     <div id="poBm"></div>`:"";
   host.innerHTML=`<p class="note" style="margin:0 0 .4rem"><a href="#predsednicki-opstine">← ${U("Sve opštine","All municipalities")}</a> · <a href="#predsednicki-mapa">${U("Mapa","Map")}</a></p>
-   <h2>${esc(n)}: ${U("predsednički izbori 27. decembra 2026.","presidential election, 27 December 2026")}</h2>${shareBtn("prLink")}
-   <p>${r?(nov==null?U(`Biračka mesta: ${N(old)} na izborima 25. 10.; za 27. 12. broj još nije poznat.`,`Polling stations: ${N(old)} on 25 Oct; the number for 27 Dec is not yet known.`):U(`Biračka mesta: ${N(old)} na izborima 25. 10., ${N(nov)} za 27. 12. (prema odlukama opštinskih izbornih komisija, pročitanim sa skeniranih dokumenata).`,`Polling stations: ${N(old)} on 25 Oct, ${N(nov)} for 27 Dec (according to municipal election commission decisions, read from scanned documents).`)):""} ${rz?"":U("Rezultati predsedničkih izbora biće ovde čim ih RIK objavi.","Presidential results will appear here as soon as RIK publishes them.")}</p>
-   ${rz?`<h3>${U("Rezultati 27. decembra 2026.","Results, 27 December 2026")}</h3>
+   <h2><span style="display:block;font-size:1.35em;line-height:1.15">${esc(n)}</span> <span style="display:block;font-size:.72em;font-weight:600;color:var(--muted);margin-top:.25em">${U("Predsednički izbori 27. decembra 2026.","Presidential election, 27 December 2026")}</span></h2>${shareBtn("prLink")}
+   <p>${r?(nov==null?U(`Biračka mesta: ${N(old)} na izborima 25. 10.; za 27. 12. broj još nije poznat.`,`Polling stations: ${N(old)} on 25 Oct; the number for 27 Dec is not yet known.`):U(`Biračka mesta: ${N(old)} na izborima 25. 10., ${N(nov)} za 27. 12. (${r[2]!=null?"prema odlukama opštinskih izbornih komisija, pročitanim sa skeniranih dokumenata":"prema spisku RIK-a"}).`,`Polling stations: ${N(old)} on 25 Oct, ${N(nov)} for 27 Dec (${r[2]!=null?"according to municipal election commission decisions, read from scanned documents":"according to RIK's list"}).`)):""} ${rz?"":U("Rezultati predsedničkih izbora biće ovde čim ih RIK objavi.","Presidential results will appear here as soon as RIK publishes them.")}</p>
+   ${rz?`<h3>${esc(n)}: ${U("rezultati 27. decembra 2026.","results, 27 December 2026")}</h3>
     <p class="note">${U(`Obrađeno ${N(rz.obr)} od ${N(rz.uk)} biračkih mesta. Stanje: ${esc(fmtSnap(PRED_REZ.vreme))}. Privremeni, nezvanični prikaz prema podacima RIK-a.`,`${N(rz.obr)} of ${N(rz.uk)} polling stations counted. As of: ${esc(fmtSnap(PRED_REZ.vreme))}. Provisional, unofficial display based on RIK data.`)}</p>
     <div class="tw"><table class="cards"><thead><tr><th>${U("Kandidat","Candidate")}</th><th class="num">${U("Glasova","Votes")}</th><th class="num">${U("Udeo","Share")}</th></tr></thead><tbody>${rz.k.map((k,j)=>`<tr><td class="ttl"><span class="rk">${j+1}.</span>${sw(k.L)}<b>${esc(k.ime)}</b></td><td class="num" data-l="${U("Glasova","Votes")}">${N(k.g)}</td><td class="num" data-l="${U("Udeo","Share")}">${P(k.v)}</td></tr>`).join("")}</tbody></table></div>
     <p class="note">${U(`${rz.obr>=rz.uk?`Izlaznost ${P(rz.izl)} (${N(rz.gl)} od ${N(rz.up)})`:`Na obrađenim mestima glasalo je ${N(rz.gl)}`}; ${N(rz.va)} važećih i ${N(rz.nv)} nevažećih listića. Udeli su od listića u kutiji, kao na sajtu RIK-a.`,`${rz.obr>=rz.uk?`Turnout ${P(rz.izl)} (${N(rz.gl)} of ${N(rz.up)})`:`${N(rz.gl)} voted at the stations counted`}; ${N(rz.va)} valid and ${N(rz.nv)} invalid ballots. Shares are of ballots in the box, as on the RIK website.`)}</p>`:""}${PRED_REZ?`<div id="poBm27"></div>`:""}

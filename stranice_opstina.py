@@ -170,7 +170,7 @@ def footer_html(s):
     return f'<footer><p>{izvor}</p><p>' + " · ".join(x for x in parts if x) + '</p></footer>'
 
 
-PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-opstine", "Opštine", "Municipalities"), ("predsednicki-mesta", "Mesta", "Stations"), ("predsednicki-mapa", "Mapa", "Map"), ("predsednicki-izlaznost", "Izlaznost", "Turnout"),
+PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-mapa", "Mapa", "Map"), ("predsednicki-opstine", "Opštine", "Municipalities"), ("predsednicki-mesta", "Biračka mesta", "Polling stations"), ("predsednicki-izlaznost", "Izlaznost", "Turnout"),
          ("predsednicki-poredjenje", "Sa 25. 10.", "Vs. 25 Oct"), ("predsednicki-p2022", "Sa 2022.", "Vs. 2022")]
 
 
@@ -397,14 +397,14 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
     q3 = t("Gde da nađem svoje biračko mesto?", "How do I find my polling station?")
     a3 = (t("Biračko mesto je upisano u izvod iz biračkog spiska; najpouzdanije ga proveriš na sajtu RIK-a: ", "Your polling station is recorded in your voter register extract; the most reliable way is to check it on the RIK website: ")
           + f'<a href="{RIK_PROVERA}" rel="noopener">{t("provera izvoda iz biračkog spiska", "voter register extract check")}</a>. '
-          + t("Pretraga na kartici „Mesta“ pokazuje mesta sa spiska RIK-a za 27. decembar i kako se na njima glasalo.",
-              "The search on the “Stations” tab shows stations from RIK's list for 27 December and how they voted."))
+          + t("Pretraga na kartici „Biračka mesta“ pokazuje mesta sa spiska RIK-a za 27. decembar i kako se na njima glasalo.",
+              "The search on the “Polling stations” tab shows stations from RIK's list for 27 December and how they voted."))
     q4 = t("Kakvi su rezultati predsedničkih izbora?", "What are the results of the presidential election?") if d.get("rez") else t("Kada će se videti rezultati?", "When will results appear?")
     a4 = t("Čim RIK počne da objavljuje rezultate predsedničkih izbora, ovde će biti rezultati po biračkim mestima, opštinama i okruzima, uz poređenje sa parlamentarnim izborima 25. oktobra.",
            "As soon as RIK starts publishing the presidential results, this site will show results by polling station, municipality and district, compared with the 25 October parliamentary election.")
     q5 = t("Šta je novo u odnosu na parlamentarne izbore?", "What is new compared with the parliamentary election?")
-    a5 = t(f"Birača je {d['birac']} (RIK, 27. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta su odredile opštinske izborne komisije; promene po opštinama su na kartici „Mesta“.",
-           f"There are {d['birac']} registered voters (RIK, 27 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations were set by municipal electoral commissions; changes by municipality are on the “Stations” tab.")
+    a5 = t(f"Birača je {d['birac']} (RIK, 27. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta su odredile opštinske izborne komisije; promene po opštinama su na kartici „Biračka mesta“.",
+           f"There are {d['birac']} registered voters (RIK, 27 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations were set by municipal electoral commissions; changes by municipality are on the “Polling stations” tab.")
     lead = (t("Izbori za predsednika Republike održani su 27. decembra 2026. Rezultati su ispod, uz kandidate i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
               "The presidential election was held on 27 December 2026. Results are below, with the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”.") if d.get("rez") else
             t("Izbori za predsednika Republike su 27. decembra 2026. Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",

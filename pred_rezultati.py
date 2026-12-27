@@ -63,6 +63,8 @@ def preuzmi(region: int = 0, opstina: int = 0, pokusaja: int = 3) -> str:
 
 
 ime = lambda s: " ".join(H.unescape(s).split())
+LAT = dict(zip("абвгдђежзијклљмнњопрстћуфхцчџш", "a b v g d đ e ž z i j k l lj m n nj o p r s t ć u f h c č dž š".split()))
+kljuc = lambda s: "".join(LAT.get(c, c) for c in ime(s).lower())  # poređenje naziva opština: RIK neke (zavodi) povremeno piše latinicom
 
 
 def preuzmi_opstine() -> dict:
@@ -128,7 +130,7 @@ def procitaj(t: str, opstina: bool = False):
         raise Provera(f"vreme: {s['datetime']!r}")
     if not (obr <= uk and (opstina or 8000 <= uk <= 8700)):
         raise Provera(f"broj mesta: {obr} od {uk}")
-    if not (0 < gl <= up <= 7_500_000):
+    if not ((0 <= gl if opstina else 0 < gl) and gl <= up <= 7_500_000):
         raise Provera(f"glasalo {gl} od {up}")
     # jedno pogrešno uneto mesto ne sme da zaustavi sajt celu noć: do 0,1% je upozorenje, preko toga greška
     zbir = sum(glasovi)
@@ -137,20 +139,25 @@ def procitaj(t: str, opstina: bool = False):
         if abs(zbir - va) > max(0.001 * va, 5):
             raise Provera(por)
         print("Upozorenje:", por, file=sys.stderr)
-    if va + nv == 0 or abs(va + nv - gl) > max(0.01 * gl, 20):
-        raise Provera(f"listića u kutiji {va + nv}, a glasalo {gl}")
+    if va + nv == 0 and not opstina or abs(va + nv - gl) > max(0.01 * gl, 20):
+        por = f"listića u kutiji {va + nv}, a glasalo {gl}"
+        if not opstina:
+            raise Provera(por)
+        # pogrešno unet broj glasalih na jednom mestu ne sme da zaustavi celu opštinu: udeli se računaju iz listića, koji su ispravni
+        print("Upozorenje:", por, file=sys.stderr)
     return {"kand": [[k[1], g, k[2]] for k, g in zip(KAND, glasovi)], "up": up, "gl": gl, "va": va, "nv": nv,
             "bm": [obr, uk], "vreme": f"{v[3]}-{v[2]}-{v[1]} {v[4]}"}
 
 
 def po_opstinama(odgovori: dict, nazivi: list, staro: dict) -> dict:
     """{indeks opštine u DATA: [obrađeno, mesta, upisani, glasali, važeći, nevažeći, glasovi po redosledu sa listića]}"""
-    out, ind = dict(staro), {ime(n): str(i) for i, n in enumerate(nazivi)}
-    nepoznate = [n for n in odgovori if n not in ind]
+    out, ind = dict(staro), {kljuc(n): str(i) for i, n in enumerate(nazivi)}
+    nepoznate = [n for n in odgovori if kljuc(n) not in ind]
     if nepoznate:
         print("Upozorenje: opštine kojih nema na sajtu:", nepoznate, file=sys.stderr)
     for n, t in odgovori.items():
-        if n not in ind:
+        k0 = kljuc(n)
+        if k0 not in ind:
             continue
         try:
             r = procitaj(t, True)
@@ -158,9 +165,9 @@ def po_opstinama(odgovori: dict, nazivi: list, staro: dict) -> dict:
             print(f"Upozorenje: {n}: {e}", file=sys.stderr)
             continue
         if r is None:
-            out.pop(ind[n], None)
+            out.pop(ind[k0], None)
         else:
-            out[ind[n]] = [*r["bm"], r["up"], r["gl"], r["va"], r["nv"], *(k[1] for k in r["kand"])]
+            out[ind[k0]] = [*r["bm"], r["up"], r["gl"], r["va"], r["nv"], *(k[1] for k in r["kand"])]
     return dict(sorted(out.items(), key=lambda x: int(x[0])))
 
 
