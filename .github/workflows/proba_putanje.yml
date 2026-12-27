@@ -1,4 +1,4 @@
-# Privremena proba na grani brza-objava: poredi staru i novu izradu adresa. NIŠTA ne objavljuje.
+# Privremena proba na grani brza-objava: cela izrada sajta i provera adresa. NIŠTA ne objavljuje.
 name: Proba adresa
 on:
   push:
@@ -6,29 +6,21 @@ on:
 permissions:
   contents: read
 jobs:
-  poredi:
+  proba:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: {fetch-depth: 0, filter: "blob:none"}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: {python-version: "3.12"}
-      - name: Osnova
+      - run: python pred_rezultati.py; python pred_bm.py
+      - name: Izrada
         run: |
           python3 podeli_sajt.py _site && cp og.png ikona.png _site/
           python3 -m pip install -q playwright==1.64.1 && python3 prerender.py _site
           python3 stranice_opstina.py _site
-          git show origin/main:putanje.py > putanje_stara.py
-          cp -r _site s_stara; cp -r _site s_nova
-      - name: Nova i stara u isto vreme
+          python3 putanje.py _site
+      - name: Provera
         run: |
-          python3 putanje.py s_nova & N=$!
-          python3 putanje_stara.py s_stara & S=$!
-          wait $N; wait $S
-      - name: Sve preostale razlike
-        run: |
-          find s_stara s_nova -name index.html -print0 | xargs -0 sed -i -E 's/(<nav id="ptabs"[^>]*) class=""/\1/'
-          diff -rq s_stara s_nova > razlike.txt || true
-          echo "SPISAK $(wc -l < razlike.txt)"; sed 's/^/SPISAK /' razlike.txt
-          for d in s_stara s_nova; do for u in liste liste/lat liste/en; do echo "SPISAK $d/$u $(grep -oE '<link rel="canonical" href="[^"]*"' $d/$u/index.html)"; done; done
-          grep -v -E '^Files s_stara/liste/(lat|en)/index.html and' razlike.txt && exit 1 || echo "SPISAK nema drugih razlika"
+          python3 test_putanje.py _site
+          for u in predsednicki/opstine/lat predsednicki/opstine/gradska-opstina-zemun/lat predsednicki/lat; do echo "STRANA $u $(wc -c < _site/$u/index.html) $(grep -o '<tr' _site/$u/index.html | wc -l) redova"; done

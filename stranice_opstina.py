@@ -170,7 +170,7 @@ def footer_html(s):
     return f'<footer><p>{izvor}</p><p>' + " · ".join(x for x in parts if x) + '</p></footer>'
 
 
-PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-izlaznost", "Izlaznost", "Turnout"), ("predsednicki-mapa", "Mapa", "Map"), ("predsednicki-mesta", "Mesta", "Stations"),
+PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-opstine", "Opštine", "Municipalities"), ("predsednicki-mesta", "Mesta", "Stations"), ("predsednicki-mapa", "Mapa", "Map"), ("predsednicki-izlaznost", "Izlaznost", "Turnout"),
          ("predsednicki-poredjenje", "Sa 25. 10.", "Vs. 25 Oct"), ("predsednicki-p2022", "Sa 2022.", "Vs. 2022")]
 
 
@@ -370,15 +370,9 @@ def index_page(groups, s, css, fonts, pred=False):
 
 # brojke RIK-a o predsedničkim izborima i rezultat lista kandidata 25. 10. (iste funkcije kao na sajtu; Karić 11, Dačić 2, Saičić 3 po listiću)
 JS_PRED = r"""() => { const P0=PRED; return {birac:N(P0.birac),bm:N(P0.bm),zemlja:N(P0.zemlja),ino:N(P0.ino),drzave:P0.drzave,zavodi:P0.zavodi,kim:P0.kim,jezika:P0.jezika,
-  old:N(ROWS.length),izl:PRED_REZ?[]:IZLAZNOST.map(([h,p,u])=>({h,p:P(p/100,2),u,o:(x=>x?P(x[1]/100,2):"")(IZL_PRE.find(x=>x[0]===h))})),rez:(R=>{if(!R||!R.up||!R.bm[1])return null;const tot=R.va+R.nv||1;return {k:[...R.kand].sort((a,b)=>b[1]-a[1]).map(k=>({n:k[0],p:P(k[1]/tot),v:N(k[1])})),izl:P(R.gl/R.up),va:N(R.va),nv:N(R.nv),gl:N(R.gl),up:N(R.up),bm:[N(R.bm[0]),N(R.bm[1])],gotovo:R.bm[0]>=R.bm[1],vreme:(R.vreme||"").slice(0,16).replace("T"," ")}})(PRED_REZ),c:[10,1,2].map(i=>({s:LISTS[i].short,p:P(TOTAL.v[i]/TOTAL.d),c:LISTS[i].c}))} }"""
+  old:N(ROWS.length),izl:PRED_REZ?[]:IZLAZNOST.map(([h,p,u])=>({h,p:P(p/100,2),u,o:(x=>x?P(x[1]/100,2):"")(IZL_PRE.find(x=>x[0]===h))})),rez:(R=>{if(!R||!R.up||!R.bm[1])return null;const tot=R.va+R.nv||1;return {k:[...R.kand].sort((a,b)=>b[1]-a[1]).map(k=>({n:k[0],p:P(k[1]/tot),v:N(k[1])})),izl:P(R.gl/R.up),va:N(R.va),nv:N(R.nv),gl:N(R.gl),up:N(R.up),bm:[N(R.bm[0]),N(R.bm[1])],gotovo:R.bm[0]>=R.bm[1],presek:IZLAZNOST.length?(([h,p])=>[h,P(p/100,2)])(IZLAZNOST[IZLAZNOST.length-1]):null,vreme:(R.vreme||"").slice(0,16).replace("T"," ")}})(PRED_REZ),c:[10,1,2].map(i=>({s:LISTS[i].short,p:P(TOTAL.v[i]/TOTAL.d),c:LISTS[i].c}))} }"""
 RIK_VEST = "https://www.rik.parlament.gov.rs/vest/853835/zapoceto-stampanje-glasackih-listica-za-izbor-predsednika-republike.php"
 RIK_PROVERA = "https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php"
-
-
-# odbrojavanje ispisuje skripta, a JS_CYR ne preslovljava tekst u skriptama, pa svako pismo ima svoj tekst
-CDOWN = {"lat": ["dan do izbora", "dana do izbora", "Sutra", "Danas", "su izbori", "Izbori su održani 27. decembra"],
-         "cyr": ["дан до избора", "дана до избора", "Сутра", "Данас", "су избори", "Избори су одржани 27. децембра"],
-         "en": ["days to the election", "days to the election", "Tomorrow", "Today", "is the election", "The election was held on 27 December"]}
 
 
 def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
@@ -396,21 +390,21 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
     INK = ["#fff", "#101826", "#fff"]  # slovo na broju kandidata (kao inkOn na sajtu)
     cl = "".join(f'<div class="cand" style="--cc:{k["c"]};--ci:{INK[i]}"><span class="cn">{i + 1}</span><b>{e(n)}</b><span class="cd">{e(x)}</span>'
                  f'<span class="cp">{t("Lista na izborima 25. 10.", "List on 25 Oct")}: {e(k["s"])} <b>{k["p"]}</b></span></div>' for i, ((n, x), k) in enumerate(zip(cands, d["c"])))
-    q1 = t("Kada su predsednički izbori?", "When is the presidential election?")
-    a1 = t("Izbori za predsednika Republike Srbije održavaju se 27. decembra 2026.", "The election for President of the Republic of Serbia is held on 27 December 2026.")
+    q1 = t("Kada su bili predsednički izbori?", "When was the presidential election?")
+    a1 = t("Izbori za predsednika Republike Srbije održani su 27. decembra 2026.", "The election for President of the Republic of Serbia was held on 27 December 2026.")
     q2 = t("Ko su kandidati?", "Who are the candidates?")
     a2 = t("Na listiću su tri kandidata, po redosledu određenom žrebom RIK-a 11. decembra 2026: ", "There are three candidates on the ballot, in the order drawn by RIK on 11 December 2026: ") + ", ".join(n for n, _ in cands) + "."
-    q3 = t("Gde glasam 27. decembra?", "Where do I vote on 27 December?")
+    q3 = t("Gde da nađem svoje biračko mesto?", "How do I find my polling station?")
     a3 = (t("Biračko mesto je upisano u izvod iz biračkog spiska; najpouzdanije ga proveriš na sajtu RIK-a: ", "Your polling station is recorded in your voter register extract; the most reliable way is to check it on the RIK website: ")
           + f'<a href="{RIK_PROVERA}" rel="noopener">{t("provera izvoda iz biračkog spiska", "voter register extract check")}</a>. '
-          + t("Pretraga „Gde ja glasam?“ na ovom sajtu pokazuje mesta sa izbora 25. oktobra; u opštinama gde se broj mesta promenio, mesto je moglo biti promenjeno.",
-              "The “Where do I vote?” search on this site shows stations from the 25 October election; where the number of stations in a municipality changed, your station may have changed too."))
-    q4 = t("Kada će se videti rezultati?", "When will results appear?")
+          + t("Pretraga na kartici „Mesta“ pokazuje mesta sa spiska RIK-a za 27. decembar i kako se na njima glasalo.",
+              "The search on the “Stations” tab shows stations from RIK's list for 27 December and how they voted."))
+    q4 = t("Kakvi su rezultati predsedničkih izbora?", "What are the results of the presidential election?") if d.get("rez") else t("Kada će se videti rezultati?", "When will results appear?")
     a4 = t("Čim RIK počne da objavljuje rezultate predsedničkih izbora, ovde će biti rezultati po biračkim mestima, opštinama i okruzima, uz poređenje sa parlamentarnim izborima 25. oktobra.",
            "As soon as RIK starts publishing the presidential results, this site will show results by polling station, municipality and district, compared with the 25 October parliamentary election.")
     q5 = t("Šta je novo u odnosu na parlamentarne izbore?", "What is new compared with the parliamentary election?")
-    a5 = t(f"Birača je {d['birac']} (RIK, 27. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta određuju opštinske izborne komisije; promene po opštinama su na kartici „Biračka mesta“.",
-           f"There are {d['birac']} registered voters (RIK, 27 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations are set by municipal electoral commissions; changes by municipality are on the “Polling stations” tab.")
+    a5 = t(f"Birača je {d['birac']} (RIK, 27. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta su odredile opštinske izborne komisije; promene po opštinama su na kartici „Mesta“.",
+           f"There are {d['birac']} registered voters (RIK, 27 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations were set by municipal electoral commissions; changes by municipality are on the “Stations” tab.")
     lead = (t("Izbori za predsednika Republike održani su 27. decembra 2026. Rezultati su ispod, uz kandidate i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
               "The presidential election was held on 27 December 2026. Results are below, with the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”.") if d.get("rez") else
             t("Izbori za predsednika Republike su 27. decembra 2026. Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
@@ -434,11 +428,16 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
         a4 = t(f"Rezultati su objavljeni: prvi je {top['n']} sa {top['p']} glasova. {stanje} Stanje: {rez['vreme']}. Privremeni, nezvanični prikaz prema podacima RIK-a.",
                f"Results are in: {top['n']} leads with {top['p']} of the votes. {stanje} As of: {rez['vreme']}. Provisional, unofficial display based on RIK data.")
         rows = "".join(f"<tr><td>{i + 1}.</td><td><b>{e(k['n'])}</b></td><td class=\"num\">{k['p']}</td><td class=\"num\">{k['v']}</td></tr>" for i, k in enumerate(rez["k"]))
+        # izlaznost za celu zemlju tek kad su sva mesta obrađena (RIK deli sa svim upisanima); do tada poslednji presek
+        if rez["gotovo"]:
+            izl = f'{t("Izlaznost", "Turnout")} {rez["izl"]} ({rez["gl"]} {t("od", "of")} {rez["up"]})'
+        else:
+            izl = (t(f"Izlaznost do {rez['presek'][0]} časova: {rez['presek'][1]}. ", f"Turnout by {rez['presek'][0]}:00: {rez['presek'][1]}. ") if rez.get("presek") else "") + t(f"Na obrađenim mestima glasalo je {rez['gl']}", f"{rez['gl']} voted at the stations counted")
         rez_html = (f'<div class="block"><h2>{t("Rezultati", "Results")}</h2><p class="note">{stanje} {t("Stanje", "As of")}: {rez["vreme"]}. '
                     f'{t("Privremeni, nezvanični prikaz prema podacima RIK-a.", "Provisional, unofficial display based on RIK data.")}</p>'
                     f'<table><thead><tr><th></th><th>{t("Kandidat", "Candidate")}</th><th class="num">{t("Udeo", "Share")}</th><th class="num">{t("Glasova", "Votes")}</th></tr></thead><tbody>{rows}</tbody></table>'
-                    f'<p class="note">{t("Izlaznost", "Turnout")} {rez["izl"]} ({rez["gl"]} {t("od", "of")} {rez["up"]}); {rez["va"]} {t("važećih", "valid")}, {rez["nv"]} {t("nevažećih listića", "invalid ballots")}. <a href="{A(s, "predsednicki-mapa")}">{t("Rezultati po opštinama →", "Results by municipality →")}</a></p></div>')
-        desc = t(f"Preliminarni rezultati: {top['n']} {top['p']}, izlaznost {rez['izl']}. {stanje}", f"Preliminary results: {top['n']} {top['p']}, turnout {rez['izl']}. {stanje}")
+                    f'<p class="note">{izl}; {rez["va"]} {t("važećih", "valid")}, {rez["nv"]} {t("nevažećih listića", "invalid ballots")}. <a href="{A(s, "predsednicki-opstine")}">{t("Rezultati po opštinama →", "Results by municipality →")}</a> · <a href="{A(s, "predsednicki-mesta")}">{t("Po biračkim mestima →", "By polling station →")}</a></p></div>')
+        desc = t(f"Preliminarni rezultati: {top['n']} {top['p']}{', izlaznost ' + rez['izl'] if rez['gotovo'] else ''}. {stanje}", f"Preliminary results: {top['n']} {top['p']}{', turnout ' + rez['izl'] if rez['gotovo'] else ''}. {stanje}")
         if cyr:
             desc = cyr(desc).replace("избори26.рс", "izbori26.rs")  # meta opis na ćirilici, adresa sajta ostaje latinicom
     faq = [(q1, a1), (q2, a2), (q3, a3), (q4, a4), (q5, a5)]
@@ -474,18 +473,16 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
 <main class="stp">
 <h1>{t("Predsednički izbori 27. decembra 2026.", "Presidential election, 27 December 2026")}</h1>
 {share_btn(s)}
-<div class="cdown" id="cdown"><b id="cd-n"></b> <i id="cd-t" style="font-style:normal"></i><span>{t("nedelja, 27. decembar 2026.", "Sunday, 27 December 2026")}</span></div>
-<script>(function(){{var n=Math.round((new Date(2026,11,27)-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5),b=document.getElementById("cd-n"),x=document.getElementById("cd-t"),w={json.dumps(CDOWN[s], ensure_ascii=False)};
-if(n>1){{b.textContent=n;x.textContent=n%10===1&&n%100!==11?w[0]:w[1]}}else if(n===1||n===0){{b.textContent=n?w[2]:w[3];x.textContent=w[4]}}else{{b.textContent="";x.textContent=w[5]}}}})()</script>
 <p class="lead">{lead}</p>
 {rez_html}
 <form class="block gde" action="{A(s, "predsednicki-mapa")}" method="get" role="search"><h2>{t("Pronađi opštinu, mesto ili biračko mesto", "Find a municipality, town or polling station")}</h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" name="q" class="gdeq" style="flex:1 1 220px" minlength="2" required placeholder="{t("npr. Čačak, Zlatibor, OŠ Sveti Sava…", "e.g. Čačak, Zlatibor, OŠ Sveti Sava…")}" aria-label="{t("Pretraga opštine, naselja ili biračkog mesta", "Search municipality, settlement or polling station")}"><button class="btn">{t("Traži", "Search")}</button></div></form>
 <div class="block"><h2>{t("Kandidati", "Candidates")}</h2><p class="note">{t("Redosled na listiću određen je žrebom RIK-a 11. decembra 2026.", "The order on the ballot was drawn by RIK on 11 December 2026.")} <a class="keep" href="{RIK_VEST}" rel="noopener">rik.parlament.gov.rs</a></p><div class="cands">{cl}</div><p class="note">{t("Procenat je rezultat liste na parlamentarnim izborima 25. oktobra, a ne predviđanje predsedničkih glasova.", "The percentage is the list's result in the 25 October parliamentary election, not a forecast of presidential votes.")}</p></div>
 <div class="plinks">
-<a href="{A(s, "predsednicki-mapa")}"><b>{t("Mapa", "Map")}</b><span>{t("Rezultati kandidata po opštinama", "Candidates' results by municipality") if d.get("rez") else t("Promena broja mesta po opštinama i rezultati lista iz oktobra", "Change in polling stations by municipality and October list results")}</span></a>
-<a href="{A(s, "predsednicki-mesta")}"><b>{t("Biračka mesta", "Polling stations")}</b><span>{t("Gde ja glasam 27. decembra i šta se promenilo", "Where I vote on 27 December and what changed")}</span></a>
-<a href="{A(s, "predsednicki-poredjenje")}"><b>{t("Poređenje sa 25. 10.", "Compared with 25 Oct")}</b><span>{t("Kandidati i liste iz oktobra, po opštinama", "Candidates and October lists, by municipality")}</span></a>
+<a href="{A(s, "predsednicki-opstine")}"><b>{t("Opštine", "Municipalities")}</b><span>{t("Rezultat u svakoj opštini i na svakom njenom biračkom mestu", "Result in every municipality and at each of its polling stations")}</span></a>
+<a href="{A(s, "predsednicki-mapa")}"><b>{t("Mapa", "Map")}</b><span>{t("Ko gde vodi, na karti Srbije", "Who leads where, on a map of Serbia") if d.get("rez") else t("Promena broja mesta po opštinama i rezultati lista iz oktobra", "Change in polling stations by municipality and October list results")}</span></a>
+<a href="{A(s, "predsednicki-mesta")}"><b>{t("Biračka mesta", "Polling stations")}</b><span>{t("Kako se glasalo na vašem mestu: pretraga po ulici ili nazivu", "How your station voted: search by street or name")}</span></a>
+<a href="{A(s, "predsednicki-poredjenje")}"><b>{t("Poređenje sa 25. 10.", "Compared with 25 Oct")}</b><span>{t("Rezultati kandidata i njihovih lista iz oktobra, po opštinama", "Results of candidates and their October lists, by municipality")}</span></a>
 </div>
 <div class="facts">
 <div><b>{d["birac"]}</b><span>{t("birača u spisku (RIK, 27. 12.)", "voters on the register (RIK, 27 Dec)")}</span></div>
@@ -632,9 +629,9 @@ def main():
                 (out / "index.html").write_text(hd + body, encoding="utf-8")
             # stranica predsedničkih izbora 27. 12. (/predsednicki/, lat/, en/): tekst bez JavaScripta, meta podaci, FAQ i JSON-LD
             PT = {"lat": ("Predsednički izbori 2026: rezultati i kandidati | izbori26.rs",
-                          "Izbori za predsednika Srbije 27. 12. 2026: kandidati, broj biračkih mesta, promene u odnosu na parlamentarne izbore i rezultati čim ih RIK objavi."),
+                          "Izbori za predsednika Srbije 27. 12. 2026: kandidati, broj biračkih mesta, promene u odnosu na parlamentarne izbore i rezultati po opštinama."),
                   "en": ("Serbia presidential election 2026: results and candidates | izbori26.rs",
-                         "Serbia's presidential election on 27 Dec 2026: candidates, number of polling stations, changes since the parliamentary election, and results as soon as RIK publishes them.")}
+                         "Serbia's presidential election on 27 Dec 2026: candidates, number of polling stations, changes since the parliamentary election, and results by municipality.")}
             PT["cyr"] = tuple(pg.evaluate("x=>cyr(x)", x).replace("избори26.рс", "izbori26.rs") for x in PT["lat"])  # adresa sajta ostaje latinicom
             for s, j, sn in VER:
                 pg.evaluate("script='en'" if s == "en" else "script='lat'")  # ćirilica: latinični tekst se preslovljava ispod

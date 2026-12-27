@@ -15,17 +15,17 @@ Važno za tačno prenošenje podataka:
 - Sajt nije povezan ni sa jednom strankom, listom ni sa RIK-om.
 - Pri navođenju molimo: „izbori26.rs (podaci RIK-a)“ i link na stranicu sa koje je podatak.
 
-## Šta stiže: rezultati predsedničkih izbora (27. 12. 2026, od 20:00)
+## Rezultati predsedničkih izbora (27. 12. 2026)
 
-Ispod je najava, a ne rezultat. Adrese već postoje i ostaju iste; popunjavaju se kad RIK počne da objavljuje rezultate, a u izbornoj noći se osvežavaju čim RIK unese nova mesta (obično uz nekoliko minuta zakašnjenja).
+Izbori su održani 27. 12. 2026. Preliminarni rezultati su na stranama ispod i osvežavaju se kako RIK unosi nova mesta (obično uz nekoliko minuta zakašnjenja).
 
 - [Ukupni rezultat](https://izbori26.rs/predsednicki/): glasovi i udeo svakog kandidata (Bogoljub Karić, Ivica Dačić, Radomir Saičić), izlaznost, važeći i nevažeći listići, broj obrađenih biračkih mesta i vreme preseka
 - [Mapa i tabela po opštinama](https://izbori26.rs/predsednicki/mapa/): ko vodi u svakoj opštini, udeo svakog kandidata, izlaznost i broj obrađenih mesta; tabela može da se preuzme kao CSV
-- [Rezultat za svaku od 191 opštine](https://izbori26.rs/predsednicki/opstine/), uključujući inostranstvo i zavode za izvršenje krivičnih sankcija: `/predsednicki/opstine/<opština>/`, npr. [Čačak](https://izbori26.rs/predsednicki/opstine/grad-cacak/)
+- [Rezultat za svaku od 191 opštine i svako biračko mesto](https://izbori26.rs/predsednicki/opstine/), sa izlaznošću po mestu i linkom ka zapisniku, uključujući inostranstvo i zavode za izvršenje krivičnih sankcija: `/predsednicki/opstine/<opština>/`, npr. [Čačak](https://izbori26.rs/predsednicki/opstine/grad-cacak/)
 - [Izlaznost](https://izbori26.rs/predsednicki/izlaznost/): izlaznost po satima 27. 12. 2026, čim je RIK objavi, pored izlaznosti u isto vreme 25. 10. 2026. i 3. 4. 2022.
 - [Poređenje sa 25. oktobrom](https://izbori26.rs/predsednicki/poredjenje/): rezultat kandidata pored liste iz oktobra koja mu odgovara, po opštinama
 
-English: from 20:00 CET on 27 December 2026 these pages will show the Serbian presidential election results (national total, map and table by municipality, a page for each municipality), updated as RIK publishes them. English versions add /en/ to the address, e.g. https://izbori26.rs/predsednicki/en/. Until then they contain no results.
+English: these pages show the preliminary results of the Serbian presidential election held on 27 December 2026 (national total, map and table by municipality, a page for each municipality), updated as RIK publishes them. English versions add /en/ to the address, e.g. https://izbori26.rs/predsednicki/en/.
 
 ## Glavne stranice
 
