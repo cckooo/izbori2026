@@ -122,7 +122,7 @@ def check_browser(srv_port):
             pg.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" and "fonts.g" not in m.text and "ERR_" not in m.text else None)
             for path in ("/", "/lat/", "/en/", "/parlamentarni/", "/parlamentarni/en/", "/mapa/", "/mapa/lat/", "/liste/5/", "/liste/3/", "/liste/3/top/en/", "/okruzi/", "/opstine/", "/opstine/grad-novi-sad/",
                          "/opstine/grad-novi-sad/naselja/lat/", "/opstine/grad-novi-sad/p2023/", "/mesta/", "/statistika/", "/statistika/p2023/lat/", "/statistika/ponovljeno/",
-                         "/predsednicki/mapa/", "/predsednicki/opstine/grad-novi-sad/", "/predsednicki/opstine/grad-novi-sad/en/", "/predsednicki/mesta/en/", "/predsednicki/poredjenje/", "/metodologija/", "/metodologija/en/"):
+                         "/predsednicki/mapa/", "/predsednicki/opstine/grad-novi-sad/", "/predsednicki/opstine/grad-novi-sad/en/", "/predsednicki/mesta/en/", "/predsednicki/poredjenje/", "/predsednicki/izlaznost/", "/predsednicki/izlaznost/en/", "/metodologija/", "/metodologija/en/"):
                 errs.clear()
                 pg.goto(root + path)
                 pg.wait_for_function("typeof cur!=='undefined'&&cur&&document.querySelector('main section:not([hidden])')&&document.querySelector('main section:not([hidden])').innerText.length>60", timeout=30000)

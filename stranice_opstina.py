@@ -170,7 +170,7 @@ def footer_html(s):
     return f'<footer><p>{izvor}</p><p>' + " · ".join(x for x in parts if x) + '</p></footer>'
 
 
-PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-mapa", "Mapa", "Map"), ("predsednicki-mesta", "Mesta", "Stations"),
+PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-izlaznost", "Izlaznost", "Turnout"), ("predsednicki-mapa", "Mapa", "Map"), ("predsednicki-mesta", "Mesta", "Stations"),
          ("predsednicki-poredjenje", "Sa 25. 10.", "Vs. 25 Oct"), ("predsednicki-p2022", "Sa 2022.", "Vs. 2022")]
 
 
@@ -370,7 +370,7 @@ def index_page(groups, s, css, fonts, pred=False):
 
 # brojke RIK-a o predsedničkim izborima i rezultat lista kandidata 25. 10. (iste funkcije kao na sajtu; Karić 11, Dačić 2, Saičić 3 po listiću)
 JS_PRED = r"""() => { const P0=PRED; return {birac:N(P0.birac),bm:N(P0.bm),zemlja:N(P0.zemlja),ino:N(P0.ino),drzave:P0.drzave,zavodi:P0.zavodi,kim:P0.kim,jezika:P0.jezika,
-  old:N(ROWS.length),rez:(R=>{if(!R||!R.up||!R.bm[1])return null;const tot=R.va+R.nv||1;return {k:[...R.kand].sort((a,b)=>b[1]-a[1]).map(k=>({n:k[0],p:P(k[1]/tot),v:N(k[1])})),izl:P(R.gl/R.up),va:N(R.va),nv:N(R.nv),gl:N(R.gl),up:N(R.up),bm:[N(R.bm[0]),N(R.bm[1])],gotovo:R.bm[0]>=R.bm[1],vreme:(R.vreme||"").slice(0,16).replace("T"," ")}})(PRED_REZ),c:[10,1,2].map(i=>({s:LISTS[i].short,p:P(TOTAL.v[i]/TOTAL.d),c:LISTS[i].c}))} }"""
+  old:N(ROWS.length),izl:PRED_REZ?[]:IZLAZNOST.map(([h,p,u])=>({h,p:P(p/100,2),u,o:(x=>x?P(x[1]/100,2):"")(IZL_PRE.find(x=>x[0]===h))})),rez:(R=>{if(!R||!R.up||!R.bm[1])return null;const tot=R.va+R.nv||1;return {k:[...R.kand].sort((a,b)=>b[1]-a[1]).map(k=>({n:k[0],p:P(k[1]/tot),v:N(k[1])})),izl:P(R.gl/R.up),va:N(R.va),nv:N(R.nv),gl:N(R.gl),up:N(R.up),bm:[N(R.bm[0]),N(R.bm[1])],gotovo:R.bm[0]>=R.bm[1],vreme:(R.vreme||"").slice(0,16).replace("T"," ")}})(PRED_REZ),c:[10,1,2].map(i=>({s:LISTS[i].short,p:P(TOTAL.v[i]/TOTAL.d),c:LISTS[i].c}))} }"""
 RIK_VEST = "https://www.rik.parlament.gov.rs/vest/853835/zapoceto-stampanje-glasackih-listica-za-izbor-predsednika-republike.php"
 RIK_PROVERA = "https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php"
 
@@ -417,6 +417,11 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
               "The presidential election is on 27 December 2026. Results will appear here as soon as RIK starts publishing them; until then, see the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”."))
     rez = d.get("rez")
     rez_html = ""
+    if d.get("izl"):  # preseci izlaznosti tokom dana (izlaznost.py), dok nema rezultata
+        rez_html = (f'<div class="block"><h2>{t("Izlaznost", "Turnout")}</h2><div class="facts">'
+                    + "".join(f'<div><b>{x["p"]}</b><span>{t(f"do {x['h']} časova", f"by {x['h']}:00")}{" (" + t("25. 10", "25 Oct") + ": " + x["o"] + ")" if x["o"] else ""}</span></div>' for x in d["izl"])
+                    + f'</div><p class="note">{t("Od ukupnog broja upisanih birača, bez Kosova i Metohije. Izvor:", "Of all registered voters, excluding Kosovo and Metohija. Source:")} '
+                    f'{"" if "rik.parlament" in d["izl"][-1]["u"] else t("konferencija RIK-a, preneo ", "RIK press conference, reported by ")}<a class="keep" href="{e(d["izl"][-1]["u"])}" rel="noopener">{"rik.parlament.gov.rs" if "rik.parlament" in d["izl"][-1]["u"] else "N1"}</a> · <a href="{A(s, "predsednicki-izlaznost")}">{t("Poređenje sa oktobrom i 2022. →", "Compared with October and 2022 →")}</a></p></div>')
     if rez:
         try:  # vreme stanja: „27. 12. 2026. u 21:05“ (en: „27 Dec 2026, 21:05“)
             _d, _t = rez["vreme"].split(" ")
