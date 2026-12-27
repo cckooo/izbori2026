@@ -3008,6 +3008,7 @@ function show(tab,first){ // first: prvi prikaz posle učitavanja (gotov Pregled
   const nv=iz==="pred"?$("#ptabs"):$("#tabs"),sb=nv.querySelector(`button[data-tab="${iz==="pred"?pk:isTer?"teritorija":tab}"]`);
   if(sb&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=Math.max(0,sb.offsetLeft-nv.offsetLeft-(nv.clientWidth-sb.offsetWidth)/2);
   navHint();
+  podnozje();
   inShow=true;try{VIEWS[tab]()}finally{inShow=false}
   if(!first||TER.includes(tab))window.scrollTo(0,0); // pri prvom prikazu ne vraćaj na vrh: posetilac je možda već skrolovao gotov Pregled
 }
@@ -3083,17 +3084,29 @@ function chrome(){
   $$("#ptabs button").forEach(b=>{const k=PSUB.find(x=>predKey(x[0])===b.dataset.tab);b.textContent=U(k[1],k[2]);b.hidden=k[0]==="p2022"&&!HAS2022});
   $("#lang").setAttribute("aria-label",U("Jezik i pismo","Language"));
   $$("#lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===script));
-  $("#foot").innerHTML=U(`Izvor podataka: Republička izborna komisija, rezultati po biračkim mestima, unos do ${esc(fmtSnap())}. Nazivi i redosled listi (1–18) prema zbirnoj izbornoj listi na sajtu RIK-a, odeljak Dokumenti izbornih komisija. Naselja i ulice: odluke o određivanju biračkih mesta (RIK), nazivi naselja usklađeni sa spiskom naselja i brojem stanovnika iz Popisa 2022 (RZS). Privremeni, neslužbeni prikaz za analizu.`,
+  podnozje();
+  locNode(document.body);
+}
+// podnožje: izvor i vreme podataka za izbore koji su na ekranu (na početnoj oba vremena)
+let footK="";
+function podnozje(){
+  const iz=izOf(cur),k=iz+script;if(k===footK)return;footK=k;
+  const vr=PRED_REZ?esc(fmtSnap(PRED_REZ.vreme)):"";
+  $("#foot").innerHTML=iz==="pred"?U(`Izvor podataka: Republička izborna komisija, rezultati predsedničkih izbora 27. 12. 2026. po biračkim mestima${vr?`, unos do ${vr}`:""}. Spisak biračkih mesta je RIK-ov; naselja i ulice su iz odluka o određivanju biračkih mesta za izbore 25. 10. 2026. Privremeni, neslužbeni prikaz.`,
+    `Source: Republic Electoral Commission (RIK), 27 December 2026 presidential election results by polling station${vr?`, entered up to ${vr}`:""}. The list of polling stations is RIK's; settlements and streets come from the decisions on polling stations for the 25 October 2026 election. Provisional, unofficial presentation.`)
+    :iz==="home"&&vr?U(`Izvor podataka: Republička izborna komisija, rezultati po biračkim mestima. Predsednički izbori: unos do ${vr}. Parlamentarni izbori: unos do ${esc(fmtSnap())}. Privremeni, neslužbeni prikaz za analizu.`,
+    `Source: Republic Electoral Commission (RIK), results by polling station. Presidential election: entered up to ${vr}. Parliamentary election: entered up to ${esc(fmtSnap())}. Provisional, unofficial presentation for analysis.`)
+    :U(`Izvor podataka: Republička izborna komisija, rezultati po biračkim mestima, unos do ${esc(fmtSnap())}. Nazivi i redosled listi (1–18) prema zbirnoj izbornoj listi na sajtu RIK-a, odeljak Dokumenti izbornih komisija. Naselja i ulice: odluke o određivanju biračkih mesta (RIK), nazivi naselja usklađeni sa spiskom naselja i brojem stanovnika iz Popisa 2022 (RZS). Privremeni, neslužbeni prikaz za analizu.`,
     `Source: Republic Electoral Commission (RIK), results by polling station, entered up to ${esc(fmtSnap())}. List names and order (1–18) follow the RIK consolidated electoral list. Settlements and streets: decisions on polling stations (RIK); settlement names matched to the settlement list and population of the 2022 census (RZS). Provisional, unofficial presentation for analysis.`);
   $("#foot2").innerHTML=[U("Autor: Rako Smiljanić","Author: Rako Smiljanić"),
     BUILD.sajt&&U("Poslednja izmena sajta: ","Site last updated: ")+esc(fmtSnap(BUILD.sajt)),
     BUILD.podaci&&U("Podaci sa RIK-a poslednji put povučeni: ","Data last fetched from RIK: ")+esc(fmtSnap(BUILD.podaci)),
     U("Kontakt: ","Contact: ")+`<a class="keep" href="mailto:izbori26.rs@gmail.com">izbori26.rs@gmail.com</a>`,
-    ...[["pregled","Parlamentarni izbori","Parliamentary election"],["mapa","Mapa","Map"],["liste","Liste","Lists"],["okruzi","Okruzi","Districts"],["opstine","Opštine","Municipalities"],["mesta","Biračka mesta","Polling stations"],["statistika","Statistika","Statistics"]].map(([r,a,b])=>`<a href="#${r}">${U(a,b)}</a>`),
+    ...(iz==="pred"?[["predsednicki","Pregled","Overview"],...PSUB_ON().slice(1).map(k=>[predKey(k[0]),k[1],k[2]]),["pregled","Parlamentarni izbori","Parliamentary election"]]:[["pregled","Parlamentarni izbori","Parliamentary election"],["mapa","Mapa","Map"],["liste","Liste","Lists"],["okruzi","Okruzi","Districts"],["opstine","Opštine","Municipalities"],["mesta","Biračka mesta","Polling stations"],["statistika","Statistika","Statistics"]]).map(([r,a,b])=>`<a href="#${r}">${U(a,b)}</a>`),
     `<a href="#metodologija">${U("O sajtu i metodologija","About and methodology")}</a>`,
-    location.protocol==="file:"?"":`<a href="/opstina/${LSEG[script]?LSEG[script]+"/":""}">${U("Rezultati po opštinama","Results by municipality")}</a>`,
-    location.protocol==="file:"?"":`<a href="/predsednicki/${LSEG[script]?LSEG[script]+"/":""}">${U("Predsednički izbori 27. 12.","Presidential election, 27 Dec")}</a>`].filter(Boolean).join(" · "); // posebne stranice opština (stranice_opstina.py) // keep: adresa se ne preslovljava
-  locNode(document.body);
+    location.protocol==="file:"||iz==="pred"?"":`<a href="/opstina/${LSEG[script]?LSEG[script]+"/":""}">${U("Rezultati po opštinama","Results by municipality")}</a>`,
+    location.protocol==="file:"||iz==="pred"?"":`<a href="/predsednicki/${LSEG[script]?LSEG[script]+"/":""}">${U("Predsednički izbori 27. 12.","Presidential election, 27 Dec")}</a>`].filter(Boolean).join(" · "); // posebne stranice opština (stranice_opstina.py) // keep: adresa se ne preslovljava
+  locNode($("#foot"));locNode($("#foot2"));
 }
 function setScript(s){
   script=s;

@@ -152,7 +152,7 @@ def share_btn(s):
 BUILD_SAJT = ""  # „2026-12-14 00:53“, vreme poslednje izmene sajta (iz index.html, upisuje podeli_sajt.py)
 
 
-def footer_html(s):
+def footer_html(s, pred=False, vreme=""):
     """Podnožje kao na glavnom sajtu (autor, vreme izmene, kontakt, linkovi), da se stranice ne razlikuju."""
     t = functools.partial(tr, s)
     izm = ""
@@ -167,6 +167,10 @@ def footer_html(s):
              f'<a href="/predsednicki/{SFX[s]}">{t("Predsednički izbori 27. 12.", "Presidential election, 27 Dec")}</a>']
     izvor = t("Izvor podataka: Republička izborna komisija, rezultati po biračkim mestima. Nazivi i redosled listi (1–18) prema zbirnoj izbornoj listi na sajtu RIK-a. Privremeni, neslužbeni prikaz za analizu.",
               "Source: Republic Electoral Commission (RIK), results by polling station. List names and order (1–18) follow the RIK consolidated electoral list. Provisional, unofficial presentation for analysis.")
+    if pred:  # predsednička strana: svoj izvor i vreme unosa, kao podnozje() na sajtu
+        izvor = t(f"Izvor podataka: Republička izborna komisija, rezultati predsedničkih izbora 27. 12. 2026. po biračkim mestima{', unos do ' + vreme if vreme else ''}. Privremeni, neslužbeni prikaz.",
+                  f"Source: Republic Electoral Commission (RIK), 27 December 2026 presidential election results by polling station{', entered up to ' + vreme if vreme else ''}. Provisional, unofficial presentation.")
+        parts[4:] = [f'<a href="{A(s, k)}">{t(a, b)}</a>' for k, a, b in PTABS] + [f'<a href="{A(s, "pregled")}">{t("Parlamentarni izbori", "Parliamentary election")}</a>']
     return f'<footer><p>{izvor}</p><p>' + " · ".join(x for x in parts if x) + '</p></footer>'
 
 
@@ -364,7 +368,7 @@ def index_page(groups, s, css, fonts, pred=False):
     h1 = tr(s, "Predsednički izbori po opštinama", "Presidential election by municipality") if pred else tr(s, "Rezultati izbora 2026 po opštinama", "2026 election results by municipality")
     lead = tr(s, "Izaberi opštinu: biračka mesta, liste iz oktobra, rezultati 2022.", "Choose a municipality: polling stations, October lists, 2022 results.") if pred else tr(s, "Izaberi opštinu za rezultate svih listi, mapu sela i rezultate po naseljima.", "Choose a municipality for the results of all lists, the village map and results by settlement.")
     body = f"""<body>{header(s, pred)}
-<main class="stp"><h1>{h1}</h1>{share_btn(s) if pred else ""}<p class="lead">{lead}</p>{lst}</main>{footer_html(s)}</body>"""
+<main class="stp"><h1>{h1}</h1>{share_btn(s) if pred else ""}<p class="lead">{lead}</p>{lst}</main>{footer_html(s, pred)}</body>"""
     return headp, body + "</html>"
 
 
@@ -494,7 +498,7 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
 <div class="block"><h2>{t("Najčešća pitanja", "Frequently asked questions")}</h2>{"".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq)}</div>
 <div class="cta"><a class="btn" href="{A(s, "predsednicki-mapa")}">{t("Otvori predsedničke izbore na sajtu →", "Open the presidential election on the site →")}</a><a class="btn ghost" href="/predsednicki/opstine/{SFX[s]}">{t("Sve opštine", "All municipalities")}</a></div>
 <p class="note">{t("Neslužbeni prikaz; važe samo podaci koje objavi RIK.", "Unofficial presentation; only data published by RIK are authoritative.")} <a href="{A(s, "metodologija")}">{t("O sajtu i metodologija", "About and methodology")}</a></p>
-</main>{footer_html(s)}</body>"""
+</main>{footer_html(s, True, (rez or {}).get("vreme", ""))}</body>"""
     return f"""<!doctype html>
 <html lang="{html_lang(s)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 {head_js(s)}
