@@ -373,17 +373,39 @@ def index_page(groups, s, css, fonts, pred=False):
 
 
 # brojke RIK-a o predsedničkim izborima i rezultat lista kandidata 25. 10. (iste funkcije kao na sajtu; Karić 11, Dačić 2, Saičić 3 po listiću)
-JS_PRED = r"""() => { const P0=PRED; return {birac:N(P0.birac),bm:N(P0.bm),zemlja:N(P0.zemlja),ino:N(P0.ino),drzave:P0.drzave,zavodi:P0.zavodi,kim:P0.kim,jezika:P0.jezika,
+JS_PRED = r"""() => { const P0=PRED; return {ogv:OGV(),birac:N(P0.birac),bm:N(P0.bm),zemlja:N(P0.zemlja),ino:N(P0.ino),drzave:P0.drzave,zavodi:P0.zavodi,kim:P0.kim,jezika:P0.jezika,
   old:N(ROWS.length),izl:PRED_REZ?[]:IZLAZNOST.map(([h,p,u])=>({h,p:P(p/100,2),u,o:(x=>x?P(x[1]/100,2):"")(IZL_PRE.find(x=>x[0]===h))})),rez:(R=>{if(!R||!R.up||!R.bm[1])return null;const tot=R.va+R.nv||1;return {k:[...R.kand].sort((a,b)=>b[1]-a[1]).map(k=>({n:k[0],p:P(k[1]/tot),v:N(k[1])})),izl:P(R.gl/R.up),va:N(R.va),nv:N(R.nv),gl:N(R.gl),up:N(R.up),bm:[N(R.bm[0]),N(R.bm[1])],gotovo:R.bm[0]>=R.bm[1],presek:IZLAZNOST.length?(([h,p])=>[h,P(p/100,2)])(IZLAZNOST[IZLAZNOST.length-1]):null,vreme:(R.vreme||"").slice(0,16).replace("T"," ")}})(PRED_REZ),c:[10,1,2].map(i=>({s:LISTS[i].short,p:P(TOTAL.v[i]/TOTAL.d),c:LISTS[i].c}))} }"""
 RIK_VEST = "https://www.rik.parlament.gov.rs/vest/853835/zapoceto-stampanje-glasackih-listica-za-izbor-predsednika-republike.php"
 RIK_PROVERA = "https://www.rik.parlament.gov.rs/tekst/9033/provera-izvoda-iz-birackog-spiska.php"
+
+
+OG_PRED = {"cyr": "og-predsednicki.png", "lat": "og-predsednicki-lat.png", "en": "og-predsednicki-en.png"}
+
+
+def og_pred(pg, s, out):
+    """Slika za deljenje predsedničkih strana i početne: sa rezultatima udeli i trake (od prvog ka poslednjem), broj obrađenih mesta i vreme; bez njih kandidati po listiću."""
+    pg.evaluate("s=>{script=s}", s)
+    pg.evaluate("""()=>{let c=document.getElementById('ogcard');if(c)c.remove();c=document.createElement('div');c.id='ogcard';
+      const L=(a,b)=>esc(S(a,b)),R=PRED_REZ&&PRED_REZ.bm[0]?PRED_REZ:null,BOJA={"Bogoljub Karić":["#b5338a","#fff"],"Ivica Dačić":["#f08a1c","#101826"],"Radomir Saičić":["#d62828","#fff"]},IME=Object.keys(BOJA);
+      c.style.cssText='position:fixed;left:0;top:0;width:1200px;height:630px;background:#fff;color:#101826;z-index:9999;display:flex;flex-direction:column;font-family:"Source Sans 3",Arial,sans-serif;box-sizing:border-box;padding:0;';
+      const d=R?(R.va+R.nv||1):1,k=R?[...R.kand].sort((a,b)=>b[1]-a[1]):[];
+      const rows=R?k.map(x=>`<div style="margin:0 0 20px"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:44px;line-height:1.2"><b>${esc(T(x[0]))}</b><b style="font-size:54px">${P(x[1]/d)}</b></div><div style="height:22px;border-radius:11px;background:#e6eaf1;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.max(.6,x[1]/d*100)}%;background:${(BOJA[x[0]]||["#566175"])[0]}"></div></div></div>`).join('')
+        :IME.map((n,i)=>`<div style="display:flex;align-items:center;gap:22px;margin:26px 0;font-size:46px"><span style="width:64px;height:64px;border-radius:50%;background:${BOJA[n][0]};color:${BOJA[n][1]};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:36px">${i+1}</span><b>${esc(T(n))}</b></div>`).join('');
+      const pod=R?(R.bm[0]>=R.bm[1]?L("Obrađena sva biračka mesta","All polling stations counted"):L(`Obrađeno ${N(R.bm[0])} od ${N(R.bm[1])} biračkih mesta`,`${N(R.bm[0])} of ${N(R.bm[1])} polling stations counted`))+" · "+L("stanje ","as of ")+esc(T(fmtSnap(R.vreme))):L("27. decembar 2026.","27 December 2026");
+      c.innerHTML=`<div style="background:#16294d;color:#fff;padding:22px 64px;display:flex;justify-content:space-between;align-items:center"><div style="font:700 32px Literata,Georgia,serif">${L("Izbori 2026","Elections 2026")}</div><div class="keep" style="font-size:32px;font-weight:700">izbori26.rs</div></div>
+        <div style="padding:26px 64px 0"><div id="ogt" style="font:700 ${R?66:80}px/1.05 Literata,Georgia,serif;margin:0 0 8px;white-space:nowrap;width:max-content">${R?L("Predsednički izbori: rezultati","Presidential election results"):L("Predsednički izbori","Presidential election")}</div>
+        <div style="font-size:${R?30:40}px;color:#566175">${pod}</div><div style="margin-top:${R?22:26}px">${rows}</div></div>`;
+      document.body.appendChild(c);locNode(c);
+      const h=c.querySelector('#ogt');let v=R?66:80;while(h.offsetWidth>1072&&v>40)h.style.fontSize=(v-=2)+'px'}""")
+    pg.locator("#ogcard").screenshot(path=str(out))
+    pg.evaluate("document.getElementById('ogcard').remove()")
 
 
 def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
     """Stranica predsedničkih izbora 27. 12. (/predsednicki/, /lat/, /en/): tekst bez JavaScripta za pretraživače i pregled linka.
     d: brojke sa sajta na pismu/jeziku s; title/desc su već na pismu stranice."""
     e = H.escape
-    OGP = {"cyr": "/og-predsednicki.png", "lat": "/og-predsednicki-lat.png", "en": "/og-predsednicki-en.png"}[s]  # slika za deljenje na pismu stranice
+    OGP = "/" + OG_PRED[s] + (d.get("ogv") or "")  # slika za deljenje na pismu stranice; ?v=vreme unosa, da mreže preuzmu novu
     t = functools.partial(tr, s)
     path = "/predsednicki/"
     url = BASE + path + SFX[s]
@@ -648,20 +670,10 @@ def main():
                 out.mkdir(parents=True, exist_ok=True)
                 (out / "index.html").write_text(hd + body, encoding="utf-8")
             pg.evaluate("script='lat'")
-            # slika za pregled linka: naslov, datum, kandidati (ćirilica, latinica, engleski)
-            for fn, CANDS, TX in (("og-predsednicki.png", [{"n": "Богољуб Карић", "c": "#b5338a", "k": "#fff"}, {"n": "Ивица Дачић", "c": "#f08a1c", "k": "#101826"}, {"n": "Радомир Саичић", "c": "#d62828", "k": "#fff"}], ["Избори 2026", "Председнички избори", "27. децембар 2026."]),
-                                  ("og-predsednicki-lat.png", [{"n": "Bogoljub Karić", "c": "#b5338a", "k": "#fff"}, {"n": "Ivica Dačić", "c": "#f08a1c", "k": "#101826"}, {"n": "Radomir Saičić", "c": "#d62828", "k": "#fff"}], ["Izbori 2026", "Predsednički izbori", "27. decembar 2026."]),
-                                  ("og-predsednicki-en.png", [{"n": "Bogoljub Karić", "c": "#b5338a", "k": "#fff"}, {"n": "Ivica Dačić", "c": "#f08a1c", "k": "#101826"}, {"n": "Radomir Saičić", "c": "#d62828", "k": "#fff"}], ["Elections 2026", "Presidential election", "27 December 2026"])):
-                # slika za pregled linka (ćirilica): naslov, datum, kandidati
-                pg.evaluate("""([cs,tx])=>{let c=document.getElementById('ogcard');if(c)c.remove();c=document.createElement('div');c.id='ogcard';
-                  c.style.cssText='position:fixed;left:0;top:0;width:1200px;height:630px;background:#fff;color:#101826;z-index:9999;display:flex;flex-direction:column;font-family:"Source Sans 3",Arial,sans-serif;box-sizing:border-box;padding:0;';
-                  const rows=cs.map((x,i)=>`<div style="display:flex;align-items:center;gap:22px;margin:26px 0;font-size:46px"><span style="width:64px;height:64px;border-radius:50%;background:${x.c};color:${x.k};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:36px">${i+1}</span><b>${x.n}</b></div>`).join('');
-                  c.innerHTML=`<div style="background:#16294d;color:#fff;padding:26px 64px;display:flex;justify-content:space-between;align-items:center"><div style="font:700 32px Literata,Georgia,serif">${tx[0]}</div><div class="keep" style="font-size:32px;font-weight:700">izbori26.rs</div></div>
-                    <div style="padding:34px 64px 0"><div style="font:700 80px/1.05 Literata,Georgia,serif;margin:0 0 6px">${tx[1]}</div>
-                    <div style="font-size:40px;color:#566175">${tx[2]}</div><div style="margin-top:26px">${rows}</div></div>`;
-                  document.body.appendChild(c)}""", [CANDS, TX])
-                pg.locator("#ogcard").screenshot(path=str(SITE / fn))
-                pg.evaluate("document.getElementById('ogcard').remove()")
+            # slika za pregled linka (ćirilica, latinica, engleski), pravi se pri svakom osvežavanju
+            for s, _, _ in VER:
+                og_pred(pg, s, SITE / OG_PRED[s])
+            pg.evaluate("script='lat'")
             b.close()
     finally:
         srv.shutdown()

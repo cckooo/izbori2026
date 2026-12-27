@@ -2909,12 +2909,13 @@ let cur=null,lastParl="pregled"; // lastParl: poslednja kartica parlamentarnih i
 const titleFor=iz=>iz==="pred"?S("Predsednički izbori 2026: rezultati i kandidati","Serbia presidential election 2026: results and candidates")
   :S("Izbori 2026: rezultati po biračkim mestima i selima","Serbia 2026 election: results by polling station and village");
 // meta opis i kartice za deljenje prate izbor izbora (pretraživači koji izvršavaju JS vide predsednički opis na #predsednicki)
-const META0=(()=>{const m=q=>{const e=document.querySelector(q);return e?e.getAttribute("content"):""};return {d:m('meta[name="description"]'),od:m('meta[property="og:description"]'),ot:m('meta[property="og:title"]'),oi:m('meta[property="og:image"]')}})();
+const META0=(()=>{const m=q=>{const e=document.querySelector(q);return e?e.getAttribute("content"):""};return {d:m('meta[name="description"]'),od:m('meta[property="og:description"]'),ot:m('meta[property="og:title"]')}})();
 const SUBN=(arr,id)=>{const k=arr.find(x=>x[0]===id);return k?S(k[1],k[2]):""};
+const OGV=()=>PRED_REZ&&PRED_REZ.vreme?"?v="+PRED_REZ.vreme.replace(/\D/g,"").slice(0,12):""; // vreme unosa u adresi slike: društvene mreže posle osvežavanja preuzimaju novu
 function pageMeta(R,iz){ // naslov, opis i slika za svaku stranu (svaka adresa ima svoj naslov i opis)
   const pred=iz==="pred",base={t:titleFor(iz),d:pred?S("Izbori za predsednika Srbije 27. 12. 2026: kandidati, broj biračkih mesta, promene u odnosu na parlamentarne izbore i rezultati po opštinama.","Serbia's presidential election on 27 Dec 2026: candidates, number of polling stations, changes since the parliamentary election, and results by municipality."):(script==="cyr"?cyr(META0.d):script==="en"?"Results of the 2026 Serbian parliamentary election by polling station and village, with a comparison with 2023 and the 2022 census: 18 lists, map, RIK records. Plus the 27 Dec presidential election.":META0.d)};
   base.od=pred?base.d:(script==="cyr"?cyr(META0.od):script==="en"?"Results of the 2026 Serbian parliamentary election by polling station and village, compared with 2023 and the 2022 census; presidential election 27 Dec.":META0.od);
-  base.img=pred?"https://izbori26.rs/og-predsednicki"+(script==="cyr"?"":"-"+script)+".png":META0.oi;
+  base.img=pred||(iz==="home"&&R==="pocetna"&&HASPO())?"https://izbori26.rs/og-predsednicki"+(script==="cyr"?"":"-"+script)+".png"+OGV():"https://izbori26.rs/og.png"; // slika sa rezultatima (stranice_opstina.py) i za početnu
   const [a,b]=R.split("?")[0].split(/[-/]/),m=/^lista-(\d+)(?:-(\w+))?$/.exec(R),o=/^opstina\/([a-z0-9-]+)(?:\/(\w+))?$/.exec(R);
   let t="",d="";
   if(R==="pocetna"){t=S("Rezultati predsedničkih i parlamentarnih izbora 2026","Serbia 2026 presidential and parliamentary election results");d=S("Rezultati predsedničkih izbora 27. 12. 2026. po opštinama i biračkim mestima, izlaznost i kandidati, i rezultati parlamentarnih izbora 25. 10. po mestima i selima.","Results of the 27 Dec 2026 Serbian presidential election by municipality and polling station, turnout and candidates, and the 25 Oct parliamentary election by station and village.")}

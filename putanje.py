@@ -163,7 +163,8 @@ def upisi_pocetnu(d):
     idx = idx.replace('<meta property="og:type"', '<script type="application/ld+json">' + json.dumps(ws, ensure_ascii=False) + '</script>\n<meta property="og:type"', 1)
     for pat, key in ((r'(<meta name="description" content=")[^"]*(")', "desc"), (r'(<meta property="og:title" content=")[^"]*(")', "title"),
                      (r'(<meta property="og:description" content=")[^"]*(")', "ogd"), (r'(<meta name="twitter:title" content=")[^"]*(")', "title"),
-                     (r'(<meta name="twitter:description" content=")[^"]*(")', "ogd")):
+                     (r'(<meta name="twitter:description" content=")[^"]*(")', "ogd"),
+                     (r'(<meta property="og:image" content=")[^"]*(")', "img"), (r'(<meta name="twitter:image" content=")[^"]*(")', "img")):
         idx = set_attr(idx, pat, d[key], pat[:40])  # ćirilica je podrazumevana: naslov i opis na istom pismu
     idx = idx.replace('<link rel="canonical" href="https://izbori26.rs/">', '<link rel="canonical" href="https://izbori26.rs/">' + alts, 1)
     (SITE / "index.html").write_text(idx, encoding="utf-8", newline="")
