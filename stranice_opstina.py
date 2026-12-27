@@ -152,7 +152,7 @@ def share_btn(s):
 BUILD_SAJT = ""  # „2026-12-14 00:53“, vreme poslednje izmene sajta (iz index.html, upisuje podeli_sajt.py)
 
 
-def footer_html(s):
+def footer_html(s, pred=False, vreme=""):
     """Podnožje kao na glavnom sajtu (autor, vreme izmene, kontakt, linkovi), da se stranice ne razlikuju."""
     t = functools.partial(tr, s)
     izm = ""
@@ -167,10 +167,14 @@ def footer_html(s):
              f'<a href="/predsednicki/{SFX[s]}">{t("Predsednički izbori 27. 12.", "Presidential election, 27 Dec")}</a>']
     izvor = t("Izvor podataka: Republička izborna komisija, rezultati po biračkim mestima. Nazivi i redosled listi (1–18) prema zbirnoj izbornoj listi na sajtu RIK-a. Privremeni, neslužbeni prikaz za analizu.",
               "Source: Republic Electoral Commission (RIK), results by polling station. List names and order (1–18) follow the RIK consolidated electoral list. Provisional, unofficial presentation for analysis.")
+    if pred:  # predsednička strana: svoj izvor i vreme unosa, kao podnozje() na sajtu
+        izvor = t(f"Izvor podataka: Republička izborna komisija, rezultati predsedničkih izbora 27. 12. 2026. po biračkim mestima{', unos do ' + vreme if vreme else ''}. Privremeni, neslužbeni prikaz.",
+                  f"Source: Republic Electoral Commission (RIK), 27 December 2026 presidential election results by polling station{', entered up to ' + vreme if vreme else ''}. Provisional, unofficial presentation.")
+        parts[4:] = [f'<a href="{A(s, k)}">{t(a, b)}</a>' for k, a, b in PTABS] + [f'<a href="{A(s, "pregled")}">{t("Parlamentarni izbori", "Parliamentary election")}</a>']
     return f'<footer><p>{izvor}</p><p>' + " · ".join(x for x in parts if x) + '</p></footer>'
 
 
-PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-opstine", "Opštine", "Municipalities"), ("predsednicki-mesta", "Mesta", "Stations"), ("predsednicki-mapa", "Mapa", "Map"), ("predsednicki-izlaznost", "Izlaznost", "Turnout"),
+PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-mapa", "Mapa", "Map"), ("predsednicki-opstine", "Opštine", "Municipalities"), ("predsednicki-mesta", "Biračka mesta", "Polling stations"), ("predsednicki-izlaznost", "Izlaznost", "Turnout"),
          ("predsednicki-poredjenje", "Sa 25. 10.", "Vs. 25 Oct"), ("predsednicki-p2022", "Sa 2022.", "Vs. 2022")]
 
 
@@ -364,7 +368,7 @@ def index_page(groups, s, css, fonts, pred=False):
     h1 = tr(s, "Predsednički izbori po opštinama", "Presidential election by municipality") if pred else tr(s, "Rezultati izbora 2026 po opštinama", "2026 election results by municipality")
     lead = tr(s, "Izaberi opštinu: biračka mesta, liste iz oktobra, rezultati 2022.", "Choose a municipality: polling stations, October lists, 2022 results.") if pred else tr(s, "Izaberi opštinu za rezultate svih listi, mapu sela i rezultate po naseljima.", "Choose a municipality for the results of all lists, the village map and results by settlement.")
     body = f"""<body>{header(s, pred)}
-<main class="stp"><h1>{h1}</h1>{share_btn(s) if pred else ""}<p class="lead">{lead}</p>{lst}</main>{footer_html(s)}</body>"""
+<main class="stp"><h1>{h1}</h1>{share_btn(s) if pred else ""}<p class="lead">{lead}</p>{lst}</main>{footer_html(s, pred)}</body>"""
     return headp, body + "</html>"
 
 
@@ -397,14 +401,14 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
     q3 = t("Gde da nađem svoje biračko mesto?", "How do I find my polling station?")
     a3 = (t("Biračko mesto je upisano u izvod iz biračkog spiska; najpouzdanije ga proveriš na sajtu RIK-a: ", "Your polling station is recorded in your voter register extract; the most reliable way is to check it on the RIK website: ")
           + f'<a href="{RIK_PROVERA}" rel="noopener">{t("provera izvoda iz biračkog spiska", "voter register extract check")}</a>. '
-          + t("Pretraga na kartici „Mesta“ pokazuje mesta sa spiska RIK-a za 27. decembar i kako se na njima glasalo.",
-              "The search on the “Stations” tab shows stations from RIK's list for 27 December and how they voted."))
+          + t("Pretraga na kartici „Biračka mesta“ pokazuje mesta sa spiska RIK-a za 27. decembar i kako se na njima glasalo.",
+              "The search on the “Polling stations” tab shows stations from RIK's list for 27 December and how they voted."))
     q4 = t("Kakvi su rezultati predsedničkih izbora?", "What are the results of the presidential election?") if d.get("rez") else t("Kada će se videti rezultati?", "When will results appear?")
     a4 = t("Čim RIK počne da objavljuje rezultate predsedničkih izbora, ovde će biti rezultati po biračkim mestima, opštinama i okruzima, uz poređenje sa parlamentarnim izborima 25. oktobra.",
            "As soon as RIK starts publishing the presidential results, this site will show results by polling station, municipality and district, compared with the 25 October parliamentary election.")
     q5 = t("Šta je novo u odnosu na parlamentarne izbore?", "What is new compared with the parliamentary election?")
-    a5 = t(f"Birača je {d['birac']} (RIK, 27. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta su odredile opštinske izborne komisije; promene po opštinama su na kartici „Mesta“.",
-           f"There are {d['birac']} registered voters (RIK, 27 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations were set by municipal electoral commissions; changes by municipality are on the “Stations” tab.")
+    a5 = t(f"Birača je {d['birac']} (RIK, 27. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta su odredile opštinske izborne komisije; promene po opštinama su na kartici „Biračka mesta“.",
+           f"There are {d['birac']} registered voters (RIK, 27 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations were set by municipal electoral commissions; changes by municipality are on the “Polling stations” tab.")
     lead = (t("Izbori za predsednika Republike održani su 27. decembra 2026. Rezultati su ispod, uz kandidate i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
               "The presidential election was held on 27 December 2026. Results are below, with the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”.") if d.get("rez") else
             t("Izbori za predsednika Republike su 27. decembra 2026. Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
@@ -494,7 +498,7 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
 <div class="block"><h2>{t("Najčešća pitanja", "Frequently asked questions")}</h2>{"".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq)}</div>
 <div class="cta"><a class="btn" href="{A(s, "predsednicki-mapa")}">{t("Otvori predsedničke izbore na sajtu →", "Open the presidential election on the site →")}</a><a class="btn ghost" href="/predsednicki/opstine/{SFX[s]}">{t("Sve opštine", "All municipalities")}</a></div>
 <p class="note">{t("Neslužbeni prikaz; važe samo podaci koje objavi RIK.", "Unofficial presentation; only data published by RIK are authoritative.")} <a href="{A(s, "metodologija")}">{t("O sajtu i metodologija", "About and methodology")}</a></p>
-</main>{footer_html(s)}</body>"""
+</main>{footer_html(s, True, (rez or {}).get("vreme", ""))}</body>"""
     return f"""<!doctype html>
 <html lang="{html_lang(s)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 {head_js(s)}
