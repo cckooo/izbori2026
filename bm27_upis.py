@@ -32,7 +32,7 @@ def spisak():
             if not m:
                 sys.exit(f"Neočekivan oblik naziva: {o[2]}: {s!r}")
             out.append((int(m[1]), " ".join(m[2].split())))
-        return o[2], out
+        return o[2], list(dict.fromkeys(out))  # RIK ume da isto mesto upiše dvaput (Brus 11)
     with ThreadPoolExecutor(5) as ex:
         return dict(ex.map(mesta, ops))
 

@@ -19,8 +19,8 @@ HERE = Path(__file__).resolve().parent
 HTML = HERE / "izbori2026.html"
 PREFIX = "/extfile/sr/files/additionalDocuments/"
 
-# prema vesti RIK-a od 13. 12. 2026. (štampanje listića)
-OSNOVNO = {"birac": 6448062, "bm": 8307, "zemlja": 8226, "ino": 81, "drzave": 39, "zavodi": 29, "kim": 55,
+# prema vesti RIK-a od 13. 12. 2026. (štampanje listića); broj birača sa konferencije RIK-a 27. 12. (na dan 11. 12. bilo ih je 6.448.062)
+OSNOVNO = {"birac": 6448150, "bm": 8307, "zemlja": 8226, "ino": 81, "drzave": 39, "zavodi": 29, "kim": 55,
            "jezika": 29, "kandidata": 3, "datum": "2026-12-27", "stanje": "2026-12-13"}
 
 

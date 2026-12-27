@@ -409,8 +409,8 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
     a4 = t("Čim RIK počne da objavljuje rezultate predsedničkih izbora, ovde će biti rezultati po biračkim mestima, opštinama i okruzima, uz poređenje sa parlamentarnim izborima 25. oktobra.",
            "As soon as RIK starts publishing the presidential results, this site will show results by polling station, municipality and district, compared with the 25 October parliamentary election.")
     q5 = t("Šta je novo u odnosu na parlamentarne izbore?", "What is new compared with the parliamentary election?")
-    a5 = t(f"Birača je {d['birac']} (na dan 11. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta određuju opštinske izborne komisije; promene po opštinama su na kartici „Biračka mesta“.",
-           f"There are {d['birac']} registered voters (as of 11 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations are set by municipal electoral commissions; changes by municipality are on the “Polling stations” tab.")
+    a5 = t(f"Birača je {d['birac']} (RIK, 27. 12.), a biračkih mesta {d['bm']} (25. 10. ih je bilo {d['old']}). Biračka mesta određuju opštinske izborne komisije; promene po opštinama su na kartici „Biračka mesta“.",
+           f"There are {d['birac']} registered voters (RIK, 27 Dec) and {d['bm']} polling stations (there were {d['old']} on 25 Oct). Polling stations are set by municipal electoral commissions; changes by municipality are on the “Polling stations” tab.")
     lead = (t("Izbori za predsednika Republike održani su 27. decembra 2026. Rezultati su ispod, uz kandidate i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
               "The presidential election was held on 27 December 2026. Results are below, with the candidates and polling stations. Results of the 25 October parliamentary election are under “Parliamentary”.") if d.get("rez") else
             t("Izbori za predsednika Republike su 27. decembra 2026. Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.",
@@ -457,7 +457,7 @@ def pred_page(s, css, fonts, snap, d, title, desc, cyr=None, ops=()):
             return cyr(x).replace("избори26.рс", "izbori26.rs") if isinstance(x, str) else x
         ld = conv(ld)
     ld = json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")
-    facts = (f'<li>{d["birac"]} {t("birača u spisku (na dan 11. 12.)", "voters on the register (as of 11 Dec)")}</li>'
+    facts = (f'<li>{d["birac"]} {t("birača u spisku (RIK, 27. 12.)", "voters on the register (RIK, 27 Dec)")}</li>'
              f'<li>{d["bm"]} {t("biračkih mesta", "polling stations")} ({d["zemlja"]} {t("u zemlji i", "in Serbia and")} {d["ino"]} {t("u inostranstvu", "abroad")}, {d["drzave"]} {t("država", "countries")})</li>'
              f'<li>{d["zavodi"]} {t("biračkih mesta u zavodima za izvršenje krivičnih sankcija", "polling stations in prisons")}</li>'
              f'<li>{d["kim"]} {t("mesta za birače sa Kosova i Metohije", "stations for voters from Kosovo and Metohija")}</li>'
@@ -483,7 +483,7 @@ if(n>1){{b.textContent=n;x.textContent=n%10===1&&n%100!==11?w[0]:w[1]}}else if(n
 <a href="{A(s, "predsednicki-poredjenje")}"><b>{t("Poređenje sa 25. 10.", "Compared with 25 Oct")}</b><span>{t("Kandidati i liste iz oktobra, po opštinama", "Candidates and October lists, by municipality")}</span></a>
 </div>
 <div class="facts">
-<div><b>{d["birac"]}</b><span>{t("birača u spisku (na dan 11. 12.)", "voters on the register (on 11 Dec)")}</span></div>
+<div><b>{d["birac"]}</b><span>{t("birača u spisku (RIK, 27. 12.)", "voters on the register (RIK, 27 Dec)")}</span></div>
 <div><b>{d["bm"]}</b><span>{t("biračkih mesta", "polling stations")} ({t("25. 10", "25 Oct")}: {d["old"]})</span></div>
 <div><b>{d["zemlja"]} + {d["ino"]}</b><span>{t("u zemlji i u inostranstvu", "in Serbia and abroad")} ({d["drzave"]} {t("država", "countries")})</span></div>
 <div><b>3</b><span>{t("kandidata na listiću", "candidates on the ballot")}</span></div>
