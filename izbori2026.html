@@ -2855,10 +2855,11 @@ function viewPredsednicki(){
   const known=rows.filter(r=>r.nov!=null),ch=known.filter(r=>r.d!==0);
   const dSum=ch.reduce((a,r)=>a+r.d,0),stR=rows.filter(r=>r.nov==null).length;
   const sg=n=>(n>0?"+":n<0?"−":"")+N(Math.abs(n));
+  const kr=n=>PRED_REZ&&PRED_REZ.bm[0]?PRED_REZ.kand.find(k=>k[0]===n):null; // rezultat kandidata 27. 12.
   const dl=r=>r.docs.map((p,k)=>`<a class="keep" href="https://www.rik.parlament.gov.rs${encodeURI("/extfile/sr/files/additionalDocuments/"+p)}" target="_blank" rel="noopener">PDF${r.docs.length>1?" "+(k+1):""}</a>`).join(" · ")||"—";
   $("#predsednicki").innerHTML=`<h2>${sub==="mesta"&&PRED_REZ?U("Rezultati predsedničkih izbora 2026. po biračkim mestima","2026 presidential election results by polling station"):U("Predsednički izbori 27. decembra 2026.","Presidential election, 27 December 2026")}</h2>
    ${shareBtn("prLink")}
-   ${sub==="osnovno"?`<p class="lead">${U(`Izbori za predsednika Republike održani su 27. decembra 2026. ${PRED_REZ?"Rezultati su ispod, uz kandidate i biračka mesta. ":"Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. "}Parlamentarni rezultati od 25. oktobra su na kartici „Parlamentarni“.`,`The presidential election was held on 27 December 2026. ${PRED_REZ?"Results are below, with the candidates and polling stations. ":"Results will appear here as soon as RIK starts publishing them; until then, see the candidates and polling stations. "}Results of the 25 October parliamentary election are under “Parliamentary”.`)}</p>
+   ${sub==="osnovno"?`<p class="lead">${U(`Izbori za predsednika Republike održani su 27. decembra 2026. ${PRED_REZ?"Rezultati su ispod, uz kandidate i biračka mesta. ":"Rezultate ćemo prikazati čim ih RIK počne da objavljuje; do tada su ovde kandidati i biračka mesta. "}`,`The presidential election was held on 27 December 2026. ${PRED_REZ?"Results are below, with the candidates and polling stations. ":"Results will appear here as soon as RIK starts publishing them; until then, see the candidates and polling stations. "}`)}</p>
    ${sub==="osnovno"?predRezBlock()+izlBlock()+prSearchBox():""}
    <div class="block"><h3>${U("Kandidati","Candidates")}</h3>
    <p class="note">${U("Redosled na listiću određen je žrebom RIK-a 11. decembra 2026.","The order on the ballot was drawn by RIK on 11 December 2026.")}
@@ -2867,8 +2868,8 @@ function viewPredsednicki(){
       ["Ivica Dačić",1,U("koalicija „Ivica Dačić – Nema predaje! Živela Srbija!“ (SPS, Jedinstvena Srbija, Zeleni Srbije)","coalition “Ivica Dačić – No surrender! Long live Serbia!” (SPS, Jedinstvena Srbija, Zeleni Srbije)")],
       ["Radomir Saičić",2,U("grupa građana „Studenti ponovo pobeđuju!“","citizens' group “Students win again!”")]]
      .map(([n,li,d],k)=>`<div class="cand" style="--cc:${LISTS[li].c};--ci:${inkOn(LISTS[li].c)}"><span class="cn">${k+1}</span><b>${esc(n)}</b><span class="cd">${d}</span>
-       <span class="cp">${U("Lista na izborima 25. 10.","List on 25 Oct")}: ${esc(LISTS[li].short)} <b>${P(TOTAL.v[li]/TOTAL.d)}</b></span></div>`).join("")}</div>
-   <p class="note">${U("Procenat je rezultat liste na parlamentarnim izborima 25. oktobra, a ne predviđanje predsedničkih glasova.","The percentage is the list's result in the 25 October parliamentary election, not a forecast of presidential votes.")}</p></div>
+       <span class="cp">${kr(n)?`${U("Rezultat 27. 12.","Result, 27 Dec")}: <b>${P(kr(n)[1]/(PRED_REZ.va+PRED_REZ.nv||1))}</b> (${U("glasova","votes")}: ${N(kr(n)[1])})`:`${U("Lista na izborima 25. 10.","List on 25 Oct")}: ${esc(LISTS[li].short)} <b>${P(TOTAL.v[li]/TOTAL.d)}</b>`}</span></div>`).join("")}</div>
+   <p class="note">${PRED_REZ?U("Udeli su od listića u kutiji (kao RIK), samo za obrađena mesta.","Shares are of ballots in the box (as RIK), counted stations only."):U("Procenat je rezultat liste na parlamentarnim izborima 25. oktobra, a ne predviđanje predsedničkih glasova.","The percentage is the list's result in the 25 October parliamentary election, not a forecast of presidential votes.")}</p></div>
    <div class="plinks">
      <a href="#predsednicki-opstine"><b>${U("Opštine","Municipalities")}</b><span>${U("Rezultat u svakoj opštini i na svakom njenom biračkom mestu","Result in every municipality and at each of its polling stations")}</span></a>
      <a href="#predsednicki-mapa"><b>${U("Mapa","Map")}</b><span>${HASPO()?U("Ko gde vodi, na karti Srbije","Who leads where, on a map of Serbia"):U("Promena broja mesta po opštinama i rezultati lista iz oktobra","Change in polling stations by municipality and October list results")}</span></a>
@@ -2877,7 +2878,7 @@ function viewPredsednicki(){
    </div>
    <div class="facts">
      <div><b>${N(P0.birac)}</b><span>${U("birača u spisku (RIK, 27. 12.)",`voters on the register (RIK, 27 Dec)`)}</span></div>
-     <div><b>${N(P0.bm)}</b><span>${U(`biračkih mesta (25. 10: ${N(ROWS.length)})`,`polling stations (25 Oct: ${N(ROWS.length)})`)}</span></div>
+     <div><b>${N(P0.bm)}</b><span>${U("biračkih mesta","polling stations")}</span></div>
      <div><b>${N(P0.zemlja)} + ${N(P0.ino)}</b><span>${U(`u zemlji i u inostranstvu (${P0.drzave} država)`,`in Serbia and abroad (${P0.drzave} countries)`)}</span></div>
      <div><b>${P0.kandidata}</b><span>${U("kandidata na listiću","candidates on the ballot")}</span></div>
    </div>
