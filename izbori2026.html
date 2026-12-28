@@ -2299,7 +2299,7 @@ function abroadInset(m,vals,o={}){
     if(md==="share"){const s=a.v[ls]/a.d;return {c:LISTS[ls].c,o:.12+.88*cl((s-vals.mn)/((vals.mx-vals.mn)||1)),t:`${LISTS[ls].short} ${PL(s,ls)}`}}
     if(md==="turn")return {c:"var(--accent)",o:.12+.88*cl((a.turn-vals.mn)/((vals.mx-vals.mn)||1)),t:`${U("izlaznost","turnout")} ${P(a.turn)}`};
     return whole?{c:whole.v>=0?"#1f9e89":"#c2410c",o:Math.min(1,.12+Math.abs(whole.v)/vals.dmx*.88),t:U("inostranstvo ukupno: ","abroad total: ")+whole.t}:null});
-  const circ=cs.sort((p,q)=>(q.a.gl||0)-(p.a.gl||0)).map(c=>{const v=val(c.a),r=(c.a.va?3+10*Math.sqrt(c.a.gl/mxg):3)*k;
+  const circ=cs.sort((p,q)=>(q.a.gl||0)-(p.a.gl||0)).map(c=>{const v=val(c.a),r=Math.max(2,(c.a.va?3+10*Math.sqrt(c.a.gl/mxg):3)*Math.min(1,Math.max(.5,(fig.clientWidth||340)/800)))*k; // na uskom ekranu (telefon) krugovi su upola manji
     return `<circle cx="${XY(c)[0]}" cy="${XY(c)[1]}" r="${r.toFixed(1)}" style="fill:${v?v.c:o.nd||"var(--surface)"};fill-opacity:${v?v.o.toFixed(2):1};stroke:${v?"var(--surface)":"var(--muted)"};stroke-width:${(k*.8).toFixed(2)}"><title>${esc(T(c.io[1])+" ("+T(c.io[0])+"): "+(v?T(v.t):o.empty||U("rezultat još nije unet","not yet counted")))}</title></circle>`}).join("");
   // svet: natpis države za gradove van Evrope (Evropa je pregusta za natpise), kao na stranici Inostranstvo
   const ev=m.vb.evropa,lbls=insView==="svet"?(()=>{const g=new Map();cs.filter(c=>c.io[3]<ev[0]||c.io[3]>ev[0]+ev[2]||c.io[4]<ev[1]||c.io[4]>ev[1]+ev[3]).forEach(c=>{if(!g.has(c.io[0]))g.set(c.io[0],[]);g.get(c.io[0]).push(c)});
