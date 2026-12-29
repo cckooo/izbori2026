@@ -66,7 +66,7 @@ jobs:
           r = json.loads(re.search(r"^let PRED_REZ=(.*);\r?$", open("izbori2026.html", encoding="utf-8").read(), re.M).group(1))
           promena = subprocess.run(["git", "diff", "--quiet", "izbori2026.html", "rezultati_bm.json"]).returncode != 0
           sad = datetime.now(timezone.utc)
-          kraj = datetime(2026, 12, 29, 23, tzinfo=timezone.utc)  # ponoć 29/30. 12: lanac tada staje i ako nije sve uneto
+          kraj = datetime(2026, 12, 31, 23, tzinfo=timezone.utc)  # ponoć 31. 12/1. 1: lanac tada staje i ako nije sve uneto
           bm = json.load(open("rezultati_bm.json", encoding="utf-8"))["bm"]
           sve = bool(r) and r["bm"][0] >= r["bm"][1] and bm[0] >= 0.99 * bm[1]  # po mestima: RIK-ov CSV može malo da kasni, a neka mesta čekaju ispravku
           print("objavi=" + ("da" if promena or os.environ["LANAC"] != "true" or os.environ["PONOVO"] == "true" else "ne"))
@@ -99,12 +99,21 @@ jobs:
         if: steps.stanje.outputs.objavi == 'da'
         with:
           path: _site
+      # GitHub ponekad ne nađe upravo otpremljen paket („No artifacts named github-pages“): sačekaj pa probaj još jednom
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        id: objava
         if: steps.stanje.outputs.objavi == 'da'
+        continue-on-error: true
+      - name: Sačekaj pre drugog pokušaja objave
+        if: steps.objava.outcome == 'failure'
+        run: sleep 30
+      - name: Drugi pokušaj objave (ako ni on ne uspe, osvežavanje je neuspešno i lanac šalje ponovo=da)
+        if: steps.objava.outcome == 'failure'
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
 
   lanac:
     needs: osvezi
-    # i kad osvežavanje ne uspe, lanac ide dalje; staje kad su sva mesta uneta ili 29/30. 12. u ponoć (nastavi=ne)
+    # i kad osvežavanje ne uspe, lanac ide dalje; staje kad su sva mesta uneta ili 31. 12. u ponoć (nastavi=ne)
     if: ${{ !cancelled() && needs.osvezi.outputs.nastavi != 'ne' && (github.event_name == 'schedule' || inputs.lanac == 'da') }}
     runs-on: ubuntu-latest
     permissions:
