@@ -3033,6 +3033,7 @@ function show(tab,first){ // first: prvi prikaz posle učitavanja (gotov Pregled
   if(!VIEWS[tab]){tab="pocetna";R="pocetna"} // početna strana: izbor izbora (predsednički i parlamentarni jednako vidljivi)
   cur=tab;curR=R;lastU=location.pathname+location.search;
   const iz=izOf(tab);
+  if(first||!$("#obav").innerHTML!==(iz!=="pred"))obavFill(iz); // obaveštenje samo na predsedničkim stranama; otvoreno ostaje otvoreno
   if(iz==="parl")lastParl=tab;
   $("#tabs").hidden=iz!=="parl";$("#ptabs").hidden=iz!=="pred"; // na početnoj nema reda kartica // svaki izbor ima svoj red kartica ispod izbora izbora
   $$("#izb button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.izb===iz));
@@ -3088,21 +3089,29 @@ function initRoute(){
 // bledi prelaz na ivici menija dok ima još kartica levo/desno (na telefonu se ne vide sve)
 function navHint(){["#tabs","#ptabs"].forEach(q=>{const n=$(q);n.classList.toggle("more-r",n.scrollLeft+n.clientWidth<n.scrollWidth-4);n.classList.toggle("more-l",n.scrollLeft>4)})}
 $("#tabs").addEventListener("scroll",navHint,{passive:true});$("#ptabs").addEventListener("scroll",navHint,{passive:true});window.addEventListener("resize",navHint);
-// Obaveštenje RIK-a o izmenjenim biračkim mestima (predsednički 27. 12.); nestaje kad se birališta zatvore
-const OBAV_DO=Date.parse("2026-12-27T20:00:00+01:00");
-function obavFill(){
+// Obaveštenje o ponovnom glasanju za predsednika 10. 1. 2027. (rešenje RIK-a 02 broj 013-2234/26 od 31. 12. 2026);
+// samo na stranama predsedničkih izbora, nestaje kad se birališta zatvore
+const OBAV_DO=Date.parse("2027-01-10T20:00:00+01:00");
+const OBAV_BM=[ // opština, broj mesta, naziv iz rešenja, naziv na engleskom
+  ["Bela Palanka",19,"Osnovna škola, Šljivovik","Primary school, Šljivovik"],
+  ["Despotovac",25,"Osnovna škola, Miliva","Primary school, Miliva"],
+  ["Žabalj",30,"Osnovna škola sa salom za sport i fizičku kulturu, Čurug, Svetog Save 172","Primary school with sports hall, Čurug, Svetog Save 172"],
+  ["Knić",7,"Osnovna škola, Brnjica, Pavla Jurišića Šturma 22","Primary school, Brnjica, Pavla Jurišića Šturma 22"],
+  ["Loznica",51,"Gradska uprava – šalter sala, Karađorđeva 2","City administration – counter hall, Karađorđeva 2"],
+  ["Mali Zvornik",27,"Osnovna škola, Velika Reka, Kralja Petra Prvog 665","Primary school, Velika Reka, Kralja Petra Prvog 665"],
+  ["Novi Pazar",10,"Osnovna škola Žunjeviće","Žunjeviće Primary School"],
+  ["Pirot",73,"ZZ Ragodeš","ZZ Ragodeš (farming cooperative)"],
+  ["Rača",19,"OŠ „Karađorđe“, Rača","“Karađorđe” Primary School, Rača"],
+  ["Ćićevac",17,"Objekat na uglu Karađorđeve i Cara Lazara","Building at the corner of Karađorđeva and Cara Lazara"],
+  ["Šabac",97,"OŠ „Rumska“","“Rumska” Primary School"]];
+function obavFill(iz=izOf(cur)){
   const el=$("#obav"); if(!el) return;
-  const li=(a,b)=>`<li><b>${a}</b>: ${b}</li>`, ob=U("Obrenovac","Obrenovac"), um=U("Čukarica (Umka)","Čukarica (Umka)"),
-        m=(sr,en)=>`${U(sr,en)}`;
-  el.innerHTML=`<details><summary>${U("Izmenjena biračka mesta 27. 12. u Obrenovcu i Umci (Čukarica): proverite pre glasanja","Changed polling station locations on 27 December in Obrenovac and Umka (Čukarica): check before you vote")}</summary><ul>`
-    +li(`${ob}, ${m("mesto 14","station 14")}`, U("Dečije obdanište „Zeka“, Ivana Štagljara 2","“Zeka” kindergarten, Ivana Štagljara 2"))
-    +li(`${ob}, ${m("mesta 28, 29, 30 i 31","stations 28, 29, 30 and 31")}`, U("Tehnička škola Obrenovac, Kralja Petra <span class=\"keep\">I</span> 12","Obrenovac Technical School, Kralja Petra I 12"))
-    +li(`${ob}, ${m("mesto 32","station 32")}`, U("Prva obrenovačka osnovna škola, Miloša Obrenovića 169","First Obrenovac Primary School, Miloša Obrenovića 169"))
-    +li(`${ob}, ${m("mesto 46","station 46")}`, U("Osnovna škola „Živojin Perić“, Stubline, Valjevski put 242","“Živojin Perić” Primary School, Stubline, Valjevski put 242"))
-    +li(`${um}, ${m("mesta 84 i 87","stations 84 and 87")}`, U("Sala „Božić“, Ilije Babića 2a","“Božić” hall, Ilije Babića 2a"))
-    +li(`${um}, ${m("mesto 85","station 85")}`, U("Pošta, Železnička 146","Post office, Železnička 146"))
-    +li(`${um}, ${m("mesto 86","station 86")}`, U("Dom penzionera, Karađorđeva 1a","Pensioners' home, Karađorđeva 1a"))
-    +`</ul><p><a href="https://www.rik.parlament.gov.rs/tekst/924902/obavestenje-o-izmeni-lokacija.php" target="_blank" rel="noopener">${U("Izvor: obaveštenje Republičke izborne komisije","Source: notice of the Republic Electoral Commission")}</a></p></details>`;
+  if(iz!=="pred"){el.innerHTML="";return}
+  const D="https://www.rik.parlament.gov.rs/extfile/sr/files/additionalDocuments/927/347/Resenje%20o%20sprovodjenju%20ponovnog%20glasanja.pdf";
+  el.innerHTML=`<details><summary>${U("Glasanje za predsednika ponavlja se 10. januara 2027. na 11 biračkih mesta: pogledajte spisak","The presidential vote will be repeated on 10 January 2027 at 11 polling stations: see the list")}</summary>
+   <p>${U("Glasa se u nedelju, 10. januara, od 7 do 20 časova. U Novom Pazaru rezultat nije mogao da se utvrdi, a na ostalih deset mesta glasanje od 27. decembra je poništeno. Na ovih 11 mesta upisano je 4.617 birača.","Voting is on Sunday, 10 January, from 7:00 to 20:00. In Novi Pazar the result could not be determined; at the other ten stations the 27 December vote was annulled. These 11 stations have 4,617 registered voters.")}</p><ul>`
+    +OBAV_BM.map(([o,n,a,b])=>`<li><b>${o}, ${U("mesto","station")} ${n}</b>: ${U(a,b)}</li>`).join("")
+    +`</ul><p><a href="${D}" target="_blank" rel="noopener">${U("Izvor: rešenje Republičke izborne komisije od 31. decembra 2026.","Source: decision of the Republic Electoral Commission, 31 December 2026")}</a></p></details>`;
   if(script==="cyr") locNode(el);
   el.hidden=Date.now()>=OBAV_DO;
 }

@@ -178,7 +178,7 @@ PTABS = [("predsednicki", "Pregled", "Overview"), ("predsednicki-mapa", "Mapa", 
          ("predsednicki-poredjenje", "Sa 25. 10.", "Vs. 25 Oct"), ("predsednicki-p2022", "Sa 2022.", "Vs. 2022")]
 
 
-OBAV = {}  # obaveštenje o izmenjenim biračkim mestima, po pismu (uzima se iz objavljene stranice, vidi main)
+OBAV = {}  # obaveštenje o ponovnom glasanju 10. 1. (samo predsedničke stranice), po pismu (uzima se iz objavljene stranice, vidi main)
 
 
 def header(s, pred=False):
@@ -201,7 +201,7 @@ def header(s, pred=False):
     return (f'<header class="top"><div class="top-in"><a class="brand" href="{A(s, "pocetna")}">{tr(s, "Izbori u Srbiji 2026", "Serbia elections 2026")}</a>'
             f'{izb}<div class="seg keep" id="lang" role="group" aria-label="{tr(s, "Jezik i pismo", "Language")}">{lang}</div></div>'
             f'<div class="sub"><div class="sub-in"><nav id="tabs" aria-label="{tr(s, "Pregledi", "Views")}">{nav}</nav>{ter}</div></div></header>'
-            + OBAV.get(s, "") +
+            + (OBAV.get(s, "") if pred else "") +
             '<script>'
             # kao na glavnom sajtu: izabrana kartica u vidnom polju, bledi prelaz dok ima još kartica sa strane
             '(function(){var n=document.getElementById("tabs"),s=n.querySelector("[aria-current=page]");'
@@ -577,8 +577,8 @@ def main():
             pg.evaluate("setScript('lat')")
             pg.evaluate("loadLazy('prethodni')")  # poređenje sa 2023. za sažetak
             for s in SFX:
-                OBAV[s] = pg.evaluate("s=>{const p=script;script=s;obavFill();const h=document.querySelector('#obav').outerHTML;script=p;obavFill();return h}", s) + (
-                    '<script>if(Date.now()>=Date.parse("2026-12-27T20:00:00+01:00"))document.getElementById("obav").hidden=true</script>')
+                OBAV[s] = pg.evaluate("s=>{const p=script;script=s;obavFill('pred');const h=document.querySelector('#obav').outerHTML;script=p;obavFill();return h}", s) + (
+                    '<script>if(Date.now()>=Date.parse("2027-01-10T20:00:00+01:00"))document.getElementById("obav").hidden=true</script>')
             snap = pg.evaluate("fmtSnap()")
             snap_iso = str(pg.evaluate("DATA.snapshot") or "")[:10]  # datum poslednjeg unosa rezultata (za lastmod)
             pred_iso = str(pg.evaluate("PRED_REZ&&PRED_REZ.vreme||\"\"") or "")[:10]  # datum poslednjih rezultata predsedničkih izbora (za lastmod)
